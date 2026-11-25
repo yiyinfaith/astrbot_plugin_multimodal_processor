@@ -251,6 +251,16 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("音频静音", "audio_mute", "audio", "把指定时间段静音", "<开始> <结束>", ("/音频静音 3 5",)),
     CommandSpec("去除静音", "audio_desilence", "audio", "删除音频中的静音片段", "[阈值 dB，默认 -50] [最短静音秒数，默认 0.5]", ("/去除静音", "/去除静音 -40 1"), aliases={"音频去静音": ()}),
     CommandSpec("音频信息", "audio_info", "audio", "查看格式、时长、码率、采样率", examples=("/音频信息",)),
+    CommandSpec(
+        "转语音", "record_to_voice", "audio", "把音频文件、视频或文字转为语音发送", "[文本]",
+        ("引用音频文件或视频发送 /转语音", "/转语音 你好呀", "引用文字消息发送 /转语音"),
+        "优先处理引用或附带的音频 / 视频文件（视频提取音轨需要 FFmpeg）；没有媒体时把指令后的文字或引用文字转为语音（优先 AstrBot TTS，未配置时使用 QQ AI 声聊）。",
+    ),
+    CommandSpec(
+        "转文件", "record_to_file", "audio", "把语音消息保存为可下载的音频文件", "[格式]",
+        ("引用语音发送 /转文件", "/转文件 wav"),
+        "默认按配置格式保存（默认 mp3），以「发送者昵称_时间」命名。QQ 上可在配置中设为私聊发送，避免占用群文件。",
+    ),
     # ---------------- 消息处理 ----------------
     CommandSpec(
         "消息", "message", "message", "发送各类 QQ 消息、转发、合并转发和模拟对话", "<操作> [参数]",
@@ -396,7 +406,7 @@ def help_overview(ffmpeg_ok: bool = True) -> str:
 
 _CATEGORY_KEYWORDS = {
     "图片": "image", "gif": "image", "动图": "image", "表情包": "meme", "meme": "meme", "qq": "qq", "转换": "qq",
-    "幻影坦克": "mirage", "幻影": "mirage", "光棱": "prism", "文本": "text", "文字": "text", "md": "text", "视频": "video", "音频": "audio", "消息": "message", "消息处理": "message", "帮助": "help",
+    "幻影坦克": "mirage", "幻影": "mirage", "光棱": "prism", "文本": "text", "文字": "text", "md": "text", "视频": "video", "音频": "audio", "语音": "audio", "消息": "message", "消息处理": "message", "帮助": "help",
 }
 
 

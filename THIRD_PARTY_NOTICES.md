@@ -72,6 +72,13 @@ SOFTWARE.
 - 使用范围：「QQ号 内容 | QQ号 内容」的模拟合并转发写法，以及图片归属所在段的规则。实现已重写：并入统一的 `/消息 模拟`，必须带唤醒前缀才触发；昵称改用协议端接口查询并缓存，不再请求第三方接口；支持 @某人、「我」、自定义昵称、与引用的真实消息组合；加入条数、字数、权限、禁止被模拟名单和「非真实聊天记录」标注。
 - 未包含：`伪造帮助` 指令（帮助并入 `/多模态处理帮助 消息`）。
 
+## astrbot_plugin_record_converter
+
+- 仓库：https://github.com/Zhalslar/astrbot_plugin_record_converter
+- 作者：Zhalslar
+- 许可：GNU GPL-3.0（与本插件 AGPL-3.0 兼容）
+- 使用范围：`/转语音`（音频文件 / 视频 / 文本转语音，优先 AstrBot TTS、回退 QQ AI 声聊）、`/转文件`（QQ 语音保存为可下载文件，按发送者昵称与时间命名，支持私聊发送）以及在 `on_decorating_result` 中按概率将短文本转为语音发送的功能设计。实现已重写（`handlers/record.py`、`platforms/qq.py`）：统一接入本插件的并发任务调度、流式安全下载、真实文件头识别、FFmpeg 音轨提取与转码、OneBot `get_record` 与 `base64` 文件发送兜底、角色 ID 缓存与临时文件自动清理，并修正原实现中视频提取异步阻塞、临时文件未清理等问题。
+
 ## 光棱坦克原理
 
 - 参考：https://github.com/TankFactory/Mirage_Image 、https://github.com/TankFactory/Mirage_Decode （MIT）及其中引用的百度贴吧帖子「开个贴细说新式高科技坦克」

@@ -360,6 +360,42 @@ class AudioSettings:
         return self.max_mb * 1024 * 1024
 
 
+RECORD_FORMATS = {"mp3", "amr", "wma", "m4a", "spx", "ogg", "wav", "flac"}
+AI_VOICE_CHARACTERS = (
+    "小新", "猴哥", "东北老妹儿", "广西大表哥", "说书先生", "憨憨小弟", "憨厚老哥", "妲己",
+    "四郎", "吕布", "霸道总裁", "酥心御姐", "元气少女", "文艺少女", "磁性大叔", "邻家小妹",
+    "低沉男声", "傲娇少女", "爹系男友", "暖心姐姐", "温柔妹妹", "书香少女",
+)
+
+
+@dataclass(slots=True)
+class RecordSettings:
+    """语音互转（/转语音、/转文件）与 AI 声聊主动转语音。"""
+
+    enable: bool = True
+    format: str = "mp3"
+    send_private: bool = False
+    manager_group_id: str = ""
+    character: str = "温柔妹妹"
+    record_prob: float = 0.0
+    only_llm_result: bool = True
+    max_text_len: int = 50
+
+    @classmethod
+    def load(cls, raw: dict) -> "RecordSettings":
+        group_id = _str(raw.get("manager_group_id"), "") if raw.get("manager_group_id") is not None else ""
+        return cls(
+            enable=_bool(raw.get("enable"), True),
+            format=_choice(raw.get("format"), "mp3", RECORD_FORMATS),
+            send_private=_bool(raw.get("send_private"), False),
+            manager_group_id=group_id if group_id.isdigit() else "",
+            character=_str(raw.get("character"), "温柔妹妹"),
+            record_prob=_num(raw.get("record_prob"), 0.0, 0.0, 1.0),
+            only_llm_result=_bool(raw.get("only_llm_result"), True),
+            max_text_len=_int(raw.get("max_text_len"), 50, 0, 300),
+        )
+
+
 USER_LEVELS = {"all", "group_admin", "admin"}
 AT_ALL_LEVELS = {"off", "group_admin", "admin"}
 CROSS_CHAT_LEVELS = {"off", "admin", "member"}
@@ -422,6 +458,7 @@ class Settings:
     prism: PrismSettings = field(default_factory=PrismSettings)
     video: VideoSettings = field(default_factory=VideoSettings)
     audio: AudioSettings = field(default_factory=AudioSettings)
+    record: RecordSettings = field(default_factory=RecordSettings)
     meme: MemeSettings = field(default_factory=MemeSettings)
     message: MessageSettings = field(default_factory=MessageSettings)
 
@@ -437,6 +474,7 @@ class Settings:
             return value if isinstance(value, dict) else {}
 
         image_raw = group("image")
+        audio_raw = group("audio")
         return cls(
             general=GeneralSettings.load({**group("general"), **{"text_" + k: v for k, v in group("text").items()}}),
             image=ImageSettings.load({**_sub(image_raw, "basic"), **_sub(image_raw, "gif")}),
@@ -444,7 +482,8 @@ class Settings:
             mirage=MirageSettings.load(_sub(image_raw, "mirage")),
             prism=PrismSettings.load(_sub(image_raw, "prism")),
             video=VideoSettings.load(group("video")),
-            audio=AudioSettings.load(group("audio")),
+            audio=AudioSettings.load(audio_raw),
+            record=RecordSettings.load(_sub(audio_raw, "record")),
             meme=MemeSettings.load(_sub(image_raw, "meme")),
             message=MessageSettings.load(group("message")),
         )
@@ -473,6 +512,9 @@ def setting_names() -> dict[str, dict[str, tuple[str, str]]]:
         "image": image,
         "text": {f.name[5:]: ("general", f.name) for f in fields(GeneralSettings) if f.name.startswith("text_")},
         "video": {f.name: ("video", f.name) for f in fields(VideoSettings)},
-        "audio": {f.name: ("audio", f.name) for f in fields(AudioSettings)},
+        "audio": {
+            **{f.name: ("audio", f.name) for f in fields(AudioSettings)},
+            **{f"record.{f.name}": ("record", f.name) for f in fields(RecordSettings)},
+        },
         "message": {f.name: ("message", f.name) for f in fields(MessageSettings)},
     }

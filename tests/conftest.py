@@ -117,6 +117,16 @@ class FakeSender:
     async def audio(self, event, path, name, text=None, mode="auto"):
         await self._media("audio", path, text)
 
+    @staticmethod
+    def make_record(source):
+        return comp("Record", file=str(source))
+
+    async def record(self, event, source):
+        if isinstance(source, str) and source.startswith(("http://", "https://")):
+            self.calls.append(("record", source, None, 0))
+            return
+        await self._media("record", source)
+
     def kinds(self) -> list[str]:
         return [c[0] for c in self.calls]
 

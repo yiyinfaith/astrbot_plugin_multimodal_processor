@@ -63,7 +63,11 @@ def sniff_bytes(head: bytes) -> Sniffed:
     if head[:4] == b"RIFF" and head[8:12] == b"AVI ":
         return Sniffed(VIDEO, ".avi")
     if head.startswith(b"OggS"):
-        return Sniffed(AV, ".opus" if b"OpusHead" in head[:64] else ".ogg")
+        if b"OpusHead" in head[:64]:
+            return Sniffed(AV, ".opus")
+        if b"Speex   " in head[:64]:
+            return Sniffed(AUDIO, ".spx")
+        return Sniffed(AV, ".ogg")
     if head.startswith(b"fLaC"):
         return Sniffed(AUDIO, ".flac")
     if head.startswith(b"FLV"):
@@ -89,4 +93,4 @@ def sniff_file(path: str | Path) -> Sniffed:
 
 IMAGE_EXTS = {".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".tif"}
 VIDEO_EXTS = {".mp4", ".webm", ".mkv", ".mov", ".avi", ".flv", ".ts", ".m4v", ".wmv"}
-AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".opus", ".m4a", ".aac", ".flac", ".amr", ".wma"}
+AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".opus", ".m4a", ".aac", ".flac", ".amr", ".wma", ".spx"}

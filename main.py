@@ -33,6 +33,7 @@ class MultimodalProcessor(Star):
             data_root / "plugin_data" / PLUGIN_NAME,
             astrbot_roots=[data_root, Path(get_astrbot_temp_path())],
             wake_prefixes=self._wake_prefixes,
+            tts_provider=self._tts_provider,
         )
 
     def _wake_prefixes(self) -> list[str]:
@@ -41,6 +42,26 @@ class MultimodalProcessor(Star):
             return [str(p) for p in prefixes if p] or ["/"]
         except Exception:
             return ["/"]
+
+    async def _tts_provider(self, event: AstrMessageEvent):
+        umo = getattr(event, "unified_msg_origin", None)
+        getter_async = getattr(self.context, "get_using_tts_provider_async", None)
+        if callable(getter_async):
+            try:
+                return await getter_async(umo=umo)
+            except TypeError:
+                return await getter_async()
+            except Exception:
+                return None
+        getter = getattr(self.context, "get_using_tts_provider", None)
+        if callable(getter):
+            try:
+                return getter(umo=umo)
+            except TypeError:
+                return getter()
+            except Exception:
+                return None
+        return None
 
     async def initialize(self):
         await self.app.start()
@@ -54,6 +75,11 @@ class MultimodalProcessor(Star):
     async def on_message(self, event: AstrMessageEvent):
         """表情包关键词触发，以及回复他人时 QQ 自动插入 @ 导致未被唤醒的「/指令」"""
         await self.app.handle_passive(event)
+
+    @filter.on_decorating_result()
+    async def on_decorating_result(self, event: AstrMessageEvent):
+        """按配置概率将机器人发送的短文本自动转为语音"""
+        await self.app.decorate_result(event)
 
     # ------------------------------------------------------------ 帮助
     @filter.command("多模态处理帮助")
@@ -451,6 +477,16 @@ class MultimodalProcessor(Star):
     async def cmd_audio_info(self, event: AstrMessageEvent):
         """查看音频格式、时长、码率"""
         await self.app.handle_command(event, "音频信息")
+
+    @filter.command("转语音")
+    async def cmd_record_to_voice(self, event: AstrMessageEvent):
+        """把音频文件、视频或文字转为语音发送，例：/转语音 你好呀"""
+        await self.app.handle_command(event, "转语音")
+
+    @filter.command("转文件")
+    async def cmd_record_to_file(self, event: AstrMessageEvent):
+        """把语音消息保存为可下载的音频文件，例：/转文件 wav"""
+        await self.app.handle_command(event, "转文件")
 
     # ------------------------------------------------------------ 消息处理
     @filter.command("消息")

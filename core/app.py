@@ -93,7 +93,15 @@ class Invocation:
 
 
 class MultimodalApp:
-    def __init__(self, config: Any, data_dir: Path, *, astrbot_roots: list[Path] | None = None, wake_prefixes: Callable[[], list[str]] | None = None) -> None:
+    def __init__(
+        self,
+        config: Any,
+        data_dir: Path,
+        *,
+        astrbot_roots: list[Path] | None = None,
+        wake_prefixes: Callable[[], list[str]] | None = None,
+        tts_provider: Callable[[Any], Awaitable[Any]] | None = None,
+    ) -> None:
         self.config = config
         self.settings = Settings.load(config)
         self.data_dir = Path(data_dir)
@@ -117,6 +125,7 @@ class MultimodalApp:
             platform_fetch=partial(qq.platform_fetch, allow_private=g.allow_private_urls, timeout=g.download_timeout),
         )
         self._wake_prefixes = wake_prefixes or (lambda: ["/"])
+        self._tts_provider = tts_provider
         self.mirage_sessions: set[str] = set()
         self.memes = MemeManager(self)
         from ..handlers import HANDLERS  # 延迟导入，避免循环依赖
@@ -262,6 +271,19 @@ class MultimodalApp:
             except Exception:
                 pass
 
+    async def get_tts_provider(self, event: Any) -> Any:
+        if self._tts_provider is None:
+            return None
+        try:
+            return await self._tts_provider(event)
+        except Exception:
+            return None
+
+    async def decorate_result(self, event: Any) -> None:
+        from ..handlers.record import decorate_result
+
+        await decorate_result(self, event)
+
     def _check_enabled(self, category: str, handler: str) -> None:
         s = self.settings
         if category == "text":
@@ -273,6 +295,12 @@ class MultimodalApp:
                 raise FeatureDisabled("QQ 图片保存（/转换）已在配置中关闭")
             if handler == "qq_rename" and not s.qq.enable_rename:
                 raise FeatureDisabled("修改图片外显（/外显取名）已在配置中关闭")
+            return
+        if category == "audio" and handler in {"record_to_voice", "record_to_file"}:
+            if not s.audio.enable:
+                raise FeatureDisabled("音频功能已在配置中关闭")
+            if not s.record.enable:
+                raise FeatureDisabled("语音互转与 AI 声聊已在配置中关闭")
             return
         feature = _FEATURE_OF_CATEGORY.get(category)
         if feature and not getattr(getattr(s, feature), "enable", True):

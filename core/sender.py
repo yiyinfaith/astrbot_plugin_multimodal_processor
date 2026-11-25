@@ -40,6 +40,15 @@ def is_group(event: Any) -> bool:
         return False
 
 
+def record_component(source: Path | str) -> Any:
+    """构造语音消息组件：URL 用 fromURL，本地路径用 fromFileSystem。"""
+    if Comp is None:
+        raise RuntimeError("AstrBot 消息组件不可用")
+    if isinstance(source, str) and source.startswith(("http://", "https://")):
+        return Comp.Record.fromURL(source)
+    return Comp.Record.fromFileSystem(str(source))
+
+
 class Sender:
     def __init__(self, debug: bool = False) -> None:
         self.debug = debug
@@ -106,6 +115,16 @@ class Sender:
         except Exception as exc:
             log.warning(f"[多模态处理器] 视频消息发送失败，改为文件发送：{exc}")
             await self.file(event, path, name)
+
+    @staticmethod
+    def make_record(source: Path | str) -> Any:
+        return record_component(source)
+
+    async def record(self, event: Any, source: Path | str) -> None:
+        """强制以语音消息发送（用于 /转语音，不自动降级为文件）。"""
+        if platform_name(event) in _NO_RECORD:
+            raise UnsupportedPlatform("当前平台不支持发送语音消息")
+        await self._send(event, [self.make_record(source)])
 
     async def audio(self, event: Any, path: Path, name: str, text: str | None = None, mode: str = "auto") -> None:
         """auto：群聊发语音（不占群文件），私聊发文件（保留格式、可下载）。"""

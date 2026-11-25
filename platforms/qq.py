@@ -106,6 +106,19 @@ def reply_id(event: Any) -> str | None:
     return None
 
 
+def reply_sender_id(event: Any) -> str | None:
+    """被引用消息发送者的 QQ 号；取不到时返回 None。"""
+    try:
+        for component in event.get_messages():
+            if component_type(component) == "reply":
+                sender = getattr(component, "sender_id", None)
+                if sender not in (None, "", 0, "0"):
+                    return str(sender)
+    except Exception:
+        pass
+    return None
+
+
 @dataclass(slots=True)
 class QQImage:
     url: str = ""
@@ -306,7 +319,7 @@ async def platform_fetch(event: Any, ref: MediaRef, workdir: Path, max_bytes: in
         return None
     comp = ref.component
     ctype = component_type(comp)
-    file_id = str(getattr(comp, "file", "") or getattr(comp, "file_", "") or "")
+    file_id = str(getattr(comp, "file", "") or getattr(comp, "file_", "") or getattr(comp, "id", "") or "")
     if not file_id or file_id.startswith(("http://", "https://", "base64://")):
         return None
     dest = workdir / f"qq-{uuid.uuid4().hex[:10]}"
@@ -548,6 +561,80 @@ async def is_friend(event: Any, user_id: Any) -> bool | None:
     """是否为机器人的好友；查询失败时返回 None。"""
     friends = await _id_set(event, "get_friend_list", "user_id")
     return None if friends is None else str(user_id) in friends
+
+
+async def get_record_file(
+    event: Any,
+    file_id: str,
+    out_format: str,
+    workdir: Path,
+    max_bytes: int,
+    *,
+    allow_private: bool = False,
+    timeout: int = 60,
+) -> Path | None:
+    """调用 OneBot get_record 接口按指定格式获取语音文件（优先 base64，其次 URL / 本地路径）。"""
+    if not file_id or not is_onebot(event):
+        return None
+    dest = workdir / f"qq-rec-{uuid.uuid4().hex[:10]}"
+    try:
+        result = await call(event, "get_record", timeout=SEND_TIMEOUT, file=file_id, out_format=out_format)
+    except UnsupportedPlatform:
+        raise
+    except Exception as exc:
+        log.debug(f"[多模态处理器] get_record({out_format}) 失败：{exc}")
+        return None
+    return await _materialize(result, dest, max_bytes, allow_private, timeout)
+
+
+_AI_CHAR_CACHE: dict[tuple[str, str], tuple[str, float]] = {}
+_AI_CHAR_TTL = 600
+
+
+async def ai_character_id(event: Any, group_id: Any, character: str) -> str | None:
+    """通过 get_ai_characters 按角色名查找 character_id（缓存 10 分钟）。"""
+    gid = str(group_id)
+    key = (gid, character)
+    now = time.monotonic()
+    cached = _AI_CHAR_CACHE.get(key)
+    if cached and cached[1] > now:
+        return cached[0]
+    data = await call(event, "get_ai_characters", timeout=QUERY_TIMEOUT, group_id=onebot_id(gid))
+    if isinstance(data, dict):
+        data = data.get("data") or data.get("characters") or []
+    found = ""
+    for category in data or []:
+        if not isinstance(category, dict):
+            continue
+        items = category.get("characters") if "characters" in category else [category]
+        for ch in items or []:
+            if not isinstance(ch, dict):
+                continue
+            cid = str(ch.get("character_id") or "")
+            cname = str(ch.get("character_name") or "")
+            if cid and (cname == character or cid == character):
+                found = cid
+                break
+        if found:
+            break
+    if found:
+        if len(_AI_CHAR_CACHE) >= 256:
+            _AI_CHAR_CACHE.clear()
+        _AI_CHAR_CACHE[key] = (found, now + _AI_CHAR_TTL)
+    return found or None
+
+
+async def ai_record(event: Any, group_id: Any, character_id: str, text: str) -> str:
+    """通过 get_ai_record 生成 QQ AI 声聊语音，返回音频 URL 或本地路径。"""
+    result = await call(
+        event, "get_ai_record", timeout=SEND_TIMEOUT,
+        character=character_id, group_id=onebot_id(group_id), text=text,
+    )
+    if isinstance(result, str):
+        return result.strip()
+    if isinstance(result, dict):
+        return str(result.get("url") or result.get("file") or result.get("data") or "").strip()
+    return ""
 
 
 def sendable_segment(seg: dict) -> dict | None:

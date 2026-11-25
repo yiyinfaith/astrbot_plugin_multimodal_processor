@@ -496,6 +496,104 @@
           "始终发文件"
         ],
         "hint": "语音消息会被平台重新编码，无法下载原格式；文件保留格式但在 QQ 群里会进入群文件。"
+      },
+      "record": {
+        "description": "语音互转与 AI 声聊",
+        "type": "object",
+        "items": {
+          "enable": {
+            "description": "启用语音互转与 AI 声聊",
+            "type": "bool",
+            "default": true,
+            "hint": "控制 /转语音、/转文件，以及按概率将回复自动转为语音发送。"
+          },
+          "format": {
+            "description": "/转文件 导出格式",
+            "type": "string",
+            "default": "mp3",
+            "options": [
+              "mp3",
+              "amr",
+              "wma",
+              "m4a",
+              "spx",
+              "ogg",
+              "wav",
+              "flac"
+            ],
+            "hint": "把 QQ 语音保存为文件时的默认格式，推荐使用 mp3。"
+          },
+          "send_private": {
+            "description": "/转文件 仅私聊发送",
+            "type": "bool",
+            "default": false,
+            "hint": "开启后在群聊中使用 /转文件 会改为私聊发送给使用者，避免上传到群文件。"
+          },
+          "manager_group_id": {
+            "description": "AI 声聊中转群号",
+            "type": "string",
+            "default": "",
+            "hint": "生成 QQ AI 语音时用此群号向协议端请求，不显示 AI 语音标识，且私聊也能使用；留空则直接使用当前群号。"
+          },
+          "character": {
+            "description": "默认 AI 语音角色",
+            "type": "string",
+            "default": "温柔妹妹",
+            "options": [
+              "小新",
+              "猴哥",
+              "东北老妹儿",
+              "广西大表哥",
+              "说书先生",
+              "憨憨小弟",
+              "憨厚老哥",
+              "妲己",
+              "四郎",
+              "吕布",
+              "霸道总裁",
+              "酥心御姐",
+              "元气少女",
+              "文艺少女",
+              "磁性大叔",
+              "邻家小妹",
+              "低沉男声",
+              "傲娇少女",
+              "爹系男友",
+              "暖心姐姐",
+              "温柔妹妹",
+              "书香少女"
+            ],
+            "hint": "未配置 AstrBot TTS 时，使用 QQ AI 声聊的默认音色。"
+          },
+          "record_prob": {
+            "description": "主动转语音发送的概率",
+            "type": "float",
+            "default": 0.0,
+            "slider": {
+              "min": 0,
+              "max": 1,
+              "step": 0.01
+            },
+            "hint": "按概率把机器人要发送的短文本自动转为语音发送；0 表示关闭，例如 0.15 表示 15%。"
+          },
+          "only_llm_result": {
+            "description": "主动转语音仅处理 LLM 回复",
+            "type": "bool",
+            "default": true,
+            "hint": "只对大模型生成的回复按概率转语音，不影响插件指令的文字回复。建议保持开启。"
+          },
+          "max_text_len": {
+            "description": "主动转语音最大字数",
+            "type": "int",
+            "default": 50,
+            "slider": {
+              "min": 0,
+              "max": 300,
+              "step": 10
+            },
+            "hint": "超过此字数的回复不会自动转为语音发送；设为 0 表示不自动转语音。"
+          }
+        }
       }
     }
   },

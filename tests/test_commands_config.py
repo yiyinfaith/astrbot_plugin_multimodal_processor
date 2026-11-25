@@ -107,6 +107,8 @@ def test_schema_matches_settings_dataclasses():
         return out
 
     assert [b["description"] for b in schema["image"]["items"].values()] == ["基础", "动图（GIF）", "Meme Generator 表情包", "QQ 图片保存（仅 OneBot v11）", "幻影坦克", "光棱坦克"]
+    assert schema["audio"]["items"]["record"]["type"] == "object"
+    assert schema["audio"]["items"]["record"]["description"] == "语音互转与 AI 声聊"
     for group, mapping in names.items():
         items = flatten(schema[group]["items"])
         assert set(items) == set(mapping), group

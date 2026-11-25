@@ -135,6 +135,10 @@ AstrBot 本地多模态工具插件：图片 / GIF、表情包生成、QQ 图片
 | `/音频静音` | `<开始> <结束>` | 把一段时间静音 |
 | `/去除静音`（`/音频去静音`） | `[阈值 dB，默认 -50] [最短静音秒数，默认 0.5]` | 删除静音片段 |
 | `/音频信息` | | 格式、时长、编码、采样率、码率 |
+| `/转语音` | `[文本]` | 引用或附带的音频文件 / 视频（需 FFmpeg）或文字转为语音发送；文字优先 AstrBot TTS，其次 QQ AI 声聊 |
+| `/转文件` | `[格式]` | 把引用的语音消息保存为可下载音频文件（默认按配置格式导出，以「昵称_时间」命名）；QQ 支持私聊发送 |
+
+开启「音频处理 → 语音互转与 AI 声聊」中的「主动转语音发送的概率」后，机器人会按概率将短文本回复自动转为语音发送（默认 `0` 关闭，支持限制仅处理 LLM 回复和最大字数）。
 
 ### 消息处理
 
@@ -317,6 +321,9 @@ sed -i -E 's/^(Requires-Dist: Pillow \(>=10\.0\.0),<1[12]\.0\.0\)/\1)/' .venv/li
 | 音频 | 大小 / 时长上限 | 50 MB / 1800 秒 | |
 | | 默认码率 | 128 kbps | |
 | | 发送方式 | 群聊语音、私聊文件 | 也可固定为语音或文件 |
+| 音频 → 语音互转与 AI 声聊 | 启用 / 导出格式 / 仅私聊 | 开 / mp3 / 关 | 控制 `/转语音`、`/转文件` 与主动转语音 |
+| | AI 声聊中转群号 / 角色 | 空 / 温柔妹妹 | 填写中转群号后私聊也能使用 QQ AI 声聊，且不显示 AI 语音标识 |
+| | 主动转语音概率 / 仅 LLM / 最大字数 | 0 / 开 / 50 | 大于 0 时按概率把短回复转为语音发送 |
 | 消息 | 启用 / 使用者身份 / 冷却 | 开 / 所有人 / 3 秒 | 身份可选所有人、群主和群管理员、仅 Bot 管理员 |
 | | 各功能开关 | 全开 | 基础消息、卡片、@、转发、合并、模拟分别开关 |
 | | 谁可以 @全体成员 | 仅 Bot 管理员 | 可改为群主和群管理员，或禁止 |
@@ -364,5 +371,6 @@ sed -i -E 's/^(Requires-Dist: Pillow \(>=10\.0\.0),<1[12]\.0\.0\)/\1)/' .venv/li
 - [astrbot_plugin_gifcaijian](https://github.com/shskjw/astrbot_plugin_gifcaijian)
 - [astrbot_plugin_multimsg](https://github.com/Zhalslar/astrbot_plugin_multimsg)（Zhalslar，原仓库已无法访问）
 - [astrbot_plugin_SessionFaker](https://github.com/advent259141/astrbot_plugin_SessionFaker)
+- [astrbot_plugin_record_converter](https://github.com/Zhalslar/astrbot_plugin_record_converter)
 
 光棱坦克原理参考 [TankFactory](https://github.com/TankFactory)。本项目采用 [AGPL-3.0](./LICENSE) 发布，第三方许可与版权说明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
