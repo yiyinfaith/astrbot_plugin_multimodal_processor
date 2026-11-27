@@ -656,6 +656,6 @@ def setting_names() -> dict[str, dict[str, tuple[str, str]]]:
             **{f.name: ("audio", f.name) for f in fields(AudioSettings)},
             **{f"record.{f.name}": ("record", f.name) for f in fields(RecordSettings)},
         },
-        "message": {f.name: ("message", f.name) for f in fields(MessageSettings)},
         "file": file_map,
+        "message": {f.name: ("message", f.name) for f in fields(MessageSettings)},
     }
