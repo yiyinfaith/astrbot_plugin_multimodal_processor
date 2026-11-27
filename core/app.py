@@ -24,12 +24,13 @@ from .media import ANY, AUDIO, IMAGE, VIDEO, MediaFile, MediaRef, MediaResolver,
 from .sender import Sender
 from .tasks import TaskManager, TaskSlot
 from ..processors.meme import MemeManager
+from ..processors.office.manager import OfficeManager
 from .log import log
 
 Handler = Callable[["Invocation"], Awaitable[bool]]
 
-_FEATURE_OF_CATEGORY = {"image": "image", "meme": "meme", "qq": "qq", "mirage": "mirage", "prism": "prism", "video": "video", "audio": "audio", "message": "message"}
-_FEATURE_NAMES = {"image": "图片", "meme": "表情包", "mirage": "幻影坦克", "prism": "光棱坦克", "video": "视频", "audio": "音频", "message": "消息处理"}
+_FEATURE_OF_CATEGORY = {"image": "image", "meme": "meme", "qq": "qq", "mirage": "mirage", "prism": "prism", "video": "video", "audio": "audio", "file": "file", "message": "message"}
+_FEATURE_NAMES = {"image": "图片", "meme": "表情包", "mirage": "幻影坦克", "prism": "光棱坦克", "video": "视频", "audio": "音频", "file": "文件处理", "message": "消息处理"}
 
 
 @dataclass(slots=True)
@@ -101,6 +102,8 @@ class MultimodalApp:
         astrbot_roots: list[Path] | None = None,
         wake_prefixes: Callable[[], list[str]] | None = None,
         tts_provider: Callable[[Any], Awaitable[Any]] | None = None,
+        context: Any = None,
+        plugin_name: str = "multimodal_processor",
     ) -> None:
         self.config = config
         self.settings = Settings.load(config)
@@ -128,6 +131,7 @@ class MultimodalApp:
         self._tts_provider = tts_provider
         self.mirage_sessions: set[str] = set()
         self.memes = MemeManager(self)
+        self.office = OfficeManager(self, context=context, plugin_name=plugin_name)
         from ..handlers import HANDLERS  # 延迟导入，避免循环依赖
 
         self.handlers: dict[str, Handler] = HANDLERS
@@ -143,6 +147,7 @@ class MultimodalApp:
         self.memes.start_loading()  # 导入、资源检查、列表渲染都在后台进行，不拖慢 AstrBot 启动和插件重载
 
     async def stop(self) -> None:
+        await self.office.stop()
         await self.memes.stop()
         await self.tasks.stop()
 

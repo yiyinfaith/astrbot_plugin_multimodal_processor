@@ -7,11 +7,15 @@ AstrBot 按处理函数所在模块绑定插件，所以带装饰器的处理函
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from pathlib import Path
+from typing import Any
 
-from astrbot.api import AstrBotConfig, logger
+from astrbot.api import AstrBotConfig, llm_tool, logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star
+from astrbot.core.message.message_event_result import MessageEventResult
+from astrbot.core.provider.entities import ProviderRequest
 from astrbot.core.utils.astrbot_path import get_astrbot_data_path, get_astrbot_temp_path
 
 from .core.app import MultimodalApp
@@ -21,6 +25,20 @@ PLUGIN_NAME = "multimodal_processor"
 # AstrBot 原生 LLM 和判断决策插件的主动接话（110）看到「已发送过回复」会跳过，
 # 所以这里只需排在接话之前、判断决策的消息观察（130/140）之后。
 LISTENER_PRIORITY = 120
+FILE_LISTENER_PRIORITY = 100
+
+# 向后兼容：旧版本 AstrBot 可能未公开 on_plugin_error 钩子
+_on_plugin_error_decorator = getattr(filter, "on_plugin_error", None)
+if _on_plugin_error_decorator is None:
+
+    def on_plugin_error_filter(*args, **kwargs):
+        def decorator(func):
+            return func
+
+        return decorator
+
+else:
+    on_plugin_error_filter = _on_plugin_error_decorator
 
 
 class MultimodalProcessor(Star):
@@ -34,6 +52,8 @@ class MultimodalProcessor(Star):
             astrbot_roots=[data_root, Path(get_astrbot_temp_path())],
             wake_prefixes=self._wake_prefixes,
             tts_provider=self._tts_provider,
+            context=context,
+            plugin_name=PLUGIN_NAME,
         )
 
     def _wake_prefixes(self) -> list[str]:
@@ -80,6 +100,166 @@ class MultimodalProcessor(Star):
     async def on_decorating_result(self, event: AstrMessageEvent):
         """按配置概率将机器人发送的短文本自动转为语音"""
         await self.app.decorate_result(event)
+
+    @filter.event_message_type(filter.EventMessageType.ALL, priority=FILE_LISTENER_PRIORITY)
+    async def on_file_message(self, event: AstrMessageEvent):
+        """拦截并缓冲上传的 Office / PDF / 文本文件与图片资源"""
+        await self.app.office.on_file_message(event)
+
+    @filter.on_llm_request()
+    async def before_llm_chat(self, event: AstrMessageEvent, req: ProviderRequest):
+        """按文件处理配置控制 LLM 文件工具可见性与上下文注入"""
+        await self.app.office.before_llm_chat(event, req)
+
+    @on_plugin_error_filter()
+    async def on_plugin_error(
+        self,
+        event: AstrMessageEvent,
+        plugin_name: str,
+        handler_name: str,
+        error: Exception,
+        traceback_text: str,
+    ) -> None:
+        """按配置将本插件未捕获异常转发到指定调试会话"""
+        await self.app.office.on_plugin_error(
+            event, plugin_name, handler_name, error, traceback_text
+        )
+
+    # ------------------------------------------------------------ 文件处理 LLM 工具
+    @llm_tool(name="read_file")
+    async def read_file(
+        self,
+        event: AstrMessageEvent,
+        filename: str = "",
+    ) -> AsyncGenerator[Any, None]:
+        """读取文本、Office 或 PDF 文件内容。
+
+        支持格式：
+        - 文本：.txt、.md、.log、.py、.js、.ts、.json、.yaml、.xml、.csv、.html、.css、.sql 等
+        - Office：.docx、.xlsx、.pptx、.doc、.xls、.ppt
+        - PDF：.pdf
+
+        注意：
+        - 不支持图片、视频、音频等二进制文件
+        - 如果文件不存在或路径非法，直接告知用户并请其重新上传，NEVER 调用网络搜索
+
+        Args:
+            filename(string): 要读取的文件名。
+        """
+        async for result in self.app.office.iter_read_file(event, filename):
+            yield result
+
+    @llm_tool(name="read_workbook")
+    async def read_workbook(
+        self,
+        event: AstrMessageEvent,
+        filename: str = "",
+    ) -> AsyncGenerator[Any, None]:
+        """读取已有 Excel 工作簿内容。
+
+        适用场景：
+        - 读取 `.xlsx` / `.xls`
+        - 查看 Sheet 内容、统计、汇总、解释
+
+        注意：
+        - 这是 Excel 专用读取入口
+        - 不创建 workbook session，不导出新文件
+
+        Args:
+            filename(string): 要读取的 Excel 文件名。
+        """
+        async for result in self.app.office.iter_read_workbook(event, filename):
+            yield result
+
+    @llm_tool(name="create_office_file")
+    async def create_office_file(
+        self,
+        event: AstrMessageEvent,
+        filename: str = "",
+        content: str = "",
+        file_type: str = "",
+    ):
+        """[DEPRECATED] 创建简单的 Office 文件（Excel/PPT）并发送给用户。
+
+        ⚠️ 对于 Word 文档，MUST 改用文档工具链：
+        create_document → add_blocks → finalize_document → export_document
+        此工具仅建议用于简单的一次性 Excel/PPT 输出。
+        如果用户显式点名 `create_office_file` 并给出参数，MUST 先调用此工具；
+        即使预期会报错，也不要擅自改成 `create_document` 或其他工具。
+
+        内容格式：
+        - Excel：用 `|` 分隔单元格，换行分隔行，如 `Name|Age\\nAlice|25`
+        - PowerPoint：用 `[Slide 1]` 标记幻灯片页
+
+        Args:
+            filename(string): 输出文件名（.docx/.xlsx/.pptx）。
+            content(string): 按上述格式提供的文件内容。
+            file_type(string): 当文件名没有后缀时必须显式指定，支持 `excel` / `powerpoint`。
+        """
+        return await self.app.office.create_office_file(
+            event, filename=filename, content=content, file_type=file_type
+        )
+
+    @llm_tool(name="execute_excel_script")
+    async def execute_excel_script(
+        self,
+        event: AstrMessageEvent,
+        script: str = "",
+        input_files: list[str] | None = None,
+        output_name: str = "",
+    ) -> str | MessageEventResult:
+        """执行 Excel 脚本以生成或修改工作簿。
+
+        适用场景：
+        - 新建包含公式、图表、条件格式、数据验证的复杂 Excel
+        - 修改已有 `.xlsx` / `.xls`
+
+        Args:
+            script(string): 要执行的 Python 脚本。运行环境提供
+                load_input_workbook、save_output_workbook、ensure_readable_sheet、
+                format_table_sheet、format_course_list_sheet、auto_format_workbook、
+                preserve_input_sheet_layout 等辅助函数。
+            input_files(array[string]): 作为输入的 Excel 文件列表。
+            output_name(string): 需要返回文件时的输出文件名。
+        """
+        return await self.app.office.execute_excel_script(
+            event, script=script, input_files=input_files, output_name=output_name
+        )
+
+    @llm_tool(name="convert_to_pdf")
+    async def convert_to_pdf(
+        self,
+        event: AstrMessageEvent,
+        filename: str = "",
+        file_path: str = "",
+    ) -> str | None:
+        """把 Office 文件转换为 PDF。支持 .docx/.doc、.xlsx/.xls、.pptx/.ppt。
+        直接调用即可，不需要先调用 read_file。
+
+        Args:
+            filename(string): 要转换的 Office 文件名，例如 report.docx。
+        """
+        return await self.app.office.convert_to_pdf(
+            event, filename=filename, file_path=file_path
+        )
+
+    @llm_tool(name="convert_from_pdf")
+    async def convert_from_pdf(
+        self,
+        event: AstrMessageEvent,
+        filename: str = "",
+        target_format: str = "word",
+        file_id: str = "",
+    ) -> str | None:
+        """把 PDF 文件转换为 Word 或 Excel 格式。直接调用即可，不需要先调用 read_file。
+
+        Args:
+            filename(string): 要转换的 PDF 文件名，例如 document.pdf。
+            target_format(string): 目标格式，`word` 或 `excel`，默认 `word`。
+        """
+        return await self.app.office.convert_from_pdf(
+            event, filename=filename, target_format=target_format, file_id=file_id
+        )
 
     # ------------------------------------------------------------ 帮助
     @filter.command("多模态处理帮助")
@@ -487,6 +667,37 @@ class MultimodalProcessor(Star):
     async def cmd_record_to_file(self, event: AstrMessageEvent):
         """把语音消息保存为可下载的音频文件，例：/转文件 wav"""
         await self.app.handle_command(event, "转文件")
+
+    # ------------------------------------------------------------ 文件处理
+    @filter.command("list_files", alias={"文件列表", "file_ls"})
+    async def cmd_file_list(self, event: AstrMessageEvent):
+        """列出工作区中的 Office 文件"""
+        await self.app.handle_command(event, "list_files")
+
+    @filter.command("delete_file", alias={"删除文件", "file_rm"})
+    async def cmd_file_delete(self, event: AstrMessageEvent):
+        """从工作区中永久删除指定文件，例：/delete_file report.docx"""
+        await self.app.handle_command(event, "delete_file")
+
+    @filter.command("fileinfo")
+    async def cmd_file_info(self, event: AstrMessageEvent):
+        """查看文件处理运行状态、格式开关与依赖情况"""
+        await self.app.handle_command(event, "fileinfo")
+
+    @filter.command("pdf_status", alias={"pdf状态"})
+    async def cmd_file_pdf_status(self, event: AstrMessageEvent):
+        """查看 PDF 转换能力与系统依赖状态"""
+        await self.app.handle_command(event, "pdf_status")
+
+    @filter.command("doc")
+    async def cmd_file_doc(self, event: AstrMessageEvent):
+        """管理当前会话中的上传文件：/doc <help|list|use|clear>"""
+        await self.app.handle_command(event, "doc")
+
+    @filter.command("img")
+    async def cmd_file_img(self, event: AstrMessageEvent):
+        """管理 Word/PPT 图片资源池：/img <help|add|list|active|use|note|clear>"""
+        await self.app.handle_command(event, "img")
 
     # ------------------------------------------------------------ 消息处理
     @filter.command("消息")

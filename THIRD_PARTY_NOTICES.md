@@ -79,6 +79,13 @@ SOFTWARE.
 - 许可：GNU GPL-3.0（与本插件 AGPL-3.0 兼容）
 - 使用范围：`/转语音`（音频文件 / 视频 / 文本转语音，优先 AstrBot TTS、回退 QQ AI 声聊）、`/转文件`（QQ 语音保存为可下载文件，按发送者昵称与时间命名，支持私聊发送）以及在 `on_decorating_result` 中按概率将短文本转为语音发送的功能设计。实现已重写（`handlers/record.py`、`platforms/qq.py`）：统一接入本插件的并发任务调度、流式安全下载、真实文件头识别、FFmpeg 音轨提取与转码、OneBot `get_record` 与 `base64` 文件发送兜底、角色 ID 缓存与临时文件自动清理，并修正原实现中视频提取异步阻塞、临时文件未清理等问题。
 
+## astrbot_plugin_office_assistant
+
+- 仓库：https://github.com/Clhikari/astrbot_plugin_office_assistant
+- 作者：Clhikari
+- 许可：GNU AGPL-3.0（与本插件相同）
+- 使用范围：整合其 v1.9.2 的文件读取分析、上传文件缓冲与会话管理（`/doc`）、图片资源池（`/img`）、结构化 Word / PPT 生成工具链与 Node 渲染器（`word_renderer_js`）、结构化 Excel 工作簿与受控脚本工具、Office ↔ PDF 互转与首页预览图生成（`processors/office/`、`handlers/file.py`）。改动：按本插件架构整合配置与生命周期，将原零散配置重组为「文件处理」独立模块及 Word / Excel / PPT / PDF 四个子分组（Word/Excel/PPT 独立开关，PDF 默认常开），接入本插件统一指令注册表与帮助系统，并避免文件上传缓冲器拦截本插件其他指令。
+
 ## 光棱坦克原理
 
 - 参考：https://github.com/TankFactory/Mirage_Image 、https://github.com/TankFactory/Mirage_Decode （MIT）及其中引用的百度贴吧帖子「开个贴细说新式高科技坦克」

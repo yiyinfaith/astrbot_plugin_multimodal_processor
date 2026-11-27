@@ -6,3 +6,5 @@ uv.lock
 data/
 temp/
 *.log
+processors/office/word_renderer_js/node_modules/
+processors/office/word_renderer_js/dist/

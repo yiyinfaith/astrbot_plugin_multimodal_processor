@@ -4,9 +4,9 @@
 
 # 多模态处理器
 
-AstrBot 本地多模态工具插件：图片 / GIF、表情包生成、QQ 图片保存、幻影坦克与光棱坦克、文本、视频、音频，以及 QQ 消息发送、转发与合并转发。
+AstrBot 多模态工具插件：图片 / GIF、表情包生成、QQ 图片保存、幻影坦克与光棱坦克、文本、视频、音频、语音互转、Word / Excel / PPT / PDF 文件处理与 LLM 文档工具，以及 QQ 消息发送、转发与合并转发。
 
-全部在本地完成，不调用大模型。
+媒体处理均在本地完成；文件处理模块支持与 LLM 协作读写与生成 Office/PDF 文档。
 
 </div>
 
@@ -139,6 +139,23 @@ AstrBot 本地多模态工具插件：图片 / GIF、表情包生成、QQ 图片
 | `/转文件` | `[格式]` | 把引用的语音消息保存为可下载音频文件（默认按配置格式导出，以「昵称_时间」命名）；QQ 支持私聊发送 |
 
 开启「音频处理 → 语音互转与 AI 声聊」中的「主动转语音发送的概率」后，机器人会按概率将短文本回复自动转为语音发送（默认 `0` 关闭，支持限制仅处理 LLM 回复和最大字数）。
+
+### 文件处理（Word / Excel / PPT / PDF）
+
+整合 Office 与 PDF 读写、结构化生成及格式转换能力（群聊默认关闭，仅管理员与白名单用户可用，可在「文件处理」配置中按需开放）。
+
+| 指令 | 参数 | 说明 |
+| :--- | :--- | :--- |
+| `/list_files`（`/文件列表` `/file_ls`） | | 列出工作区中的 Office 文件 |
+| `/delete_file`（`/删除文件` `/file_rm`） | `<文件名>` | 从工作区永久删除指定文件 |
+| `/fileinfo` | | 查看文件处理运行状态、格式开关、Node 渲染器与 PDF 转换依赖 |
+| `/pdf_status`（`/pdf状态`） | | 查看 PDF 转换能力与系统依赖（LibreOffice / pdf2docx / pdfplumber 等） |
+| `/doc` | `<help\|list\|use\|clear> [参数]` | 管理当前会话上传的文档，支持用 `/doc use <序号> <要求>` 选择文件继续分析 |
+| `/img` | `<help\|add\|list\|active\|use\|note\|clear> [参数]` | 管理用于插入 Word / PPT 的会话图片资源池 |
+
+**LLM 工具**：支持 `read_file`、`read_workbook`、结构化 Word / PPT 四步链（`create_document` → `add_blocks` / `add_slides` → `finalize_document` → `export_document`）、结构化 Excel 三步链（`create_workbook` → `write_rows` → `export_workbook`）、`execute_excel_script`、`create_office_file`，以及 `convert_to_pdf` / `convert_from_pdf`（PDF 转换默认常开，不单独设开关）。
+
+> 结构化 Word / PPT 导出依赖内置的 Node 渲染器，首次部署需在 `processors/office/word_renderer_js/` 目录执行 `npm install && npm run build`；Linux/macOS 下 Office → PDF 需安装 LibreOffice。
 
 ### 消息处理
 
@@ -279,7 +296,7 @@ sed -i -E 's/^(Requires-Dist: Pillow \(>=10\.0\.0),<1[12]\.0\.0\)/\1)/' .venv/li
 
 ## 配置
 
-在 WebUI 的插件配置中设置，分为通用设置、文本处理、图片处理、视频处理、音频处理、消息处理。下表列出常用项，全部字段和默认值见 [_conf_schema.json](./_conf_schema.json)。
+在 WebUI 的插件配置中设置，分为通用设置、文本处理、图片处理、视频处理、音频处理、消息处理、文件处理。下表列出常用项，全部字段和默认值见 [_conf_schema.json](./_conf_schema.json)。
 
 | 位置 | 配置 | 默认 | 说明 |
 | :--- | :--- | :--- | :--- |
@@ -333,6 +350,13 @@ sed -i -E 's/^(Requires-Dist: Pillow \(>=10\.0\.0),<1[12]\.0\.0\)/\1)/' .venv/li
 | | 节点昵称 | 群名片优先 | 可改为 QQ 昵称或直接显示 QQ 号 |
 | | 合并转发默认标题 | 空 | 空表示用协议端默认标题 |
 | | 合并条数 / 字数 / 单条表情 @ 图片数 | 30 / 2000 / 20 | |
+| 文件处理 | 启用 / 群聊启用 / 群聊需 @ | 开 / 关 / 开 | 控制文件读写、LLM 工具与 `/doc` `/img` 等指令 |
+| | 允许所有用户 / 白名单 / 发送后自动删除 | 关 / 空 / 开 | 白名单留空仅管理员可用 |
+| | 大小上限 / 上传合并等待 / 会话保留时间 | 20 MB / 4 秒 / 600 秒 | |
+| 文件处理 → Word | 启用 / 图片理解 / 默认字体 | 开 / 开 / 空 | 支持配置正文、标题、表格、代码默认字体与嵌入图片注入限制 |
+| 文件处理 → Excel | 启用 / 本地脚本工具 / 预览限制 | 开 / 关 / 2000 行 | `allow_local_excel_script` 控制 `local` runtime 下是否暴露脚本工具 |
+| 文件处理 → PPT | 启用 | 开 | 控制 PPT 演示文稿生成 |
+| 文件处理 → PDF | 导出首页预览图 / DPI | 开 / 150 | PDF 转换默认常开（不单独设开关）；预览图需 PyMuPDF |
 
 ## 平台支持
 
@@ -372,5 +396,6 @@ sed -i -E 's/^(Requires-Dist: Pillow \(>=10\.0\.0),<1[12]\.0\.0\)/\1)/' .venv/li
 - [astrbot_plugin_multimsg](https://github.com/Zhalslar/astrbot_plugin_multimsg)（Zhalslar，原仓库已无法访问）
 - [astrbot_plugin_SessionFaker](https://github.com/advent259141/astrbot_plugin_SessionFaker)
 - [astrbot_plugin_record_converter](https://github.com/Zhalslar/astrbot_plugin_record_converter)
+- [astrbot_plugin_office_assistant](https://github.com/Clhikari/astrbot_plugin_office_assistant)
 
 光棱坦克原理参考 [TankFactory](https://github.com/TankFactory)。本项目采用 [AGPL-3.0](./LICENSE) 发布，第三方许可与版权说明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

@@ -59,6 +59,7 @@ CATEGORIES: dict[str, str] = {
     "text": "文本",
     "video": "视频（需要 FFmpeg）",
     "audio": "音频（需要 FFmpeg）",
+    "file": "文件处理（Word / Excel / PPT / PDF）",
     "message": "消息处理（QQ 为主）",
     "help": "帮助",
 }
@@ -261,6 +262,38 @@ COMMANDS: tuple[CommandSpec, ...] = (
         ("引用语音发送 /转文件", "/转文件 wav"),
         "默认按配置格式保存（默认 mp3），以「发送者昵称_时间」命名。QQ 上可在配置中设为私聊发送，避免占用群文件。",
     ),
+    # ---------------- 文件处理 ----------------
+    CommandSpec(
+        "list_files", "file_list", "file", "列出工作区中的 Office 文件", "",
+        ("/list_files", "/文件列表"),
+        "关闭自动删除后可查看当前会话保留的导出文件及相对路径。",
+        aliases={"文件列表": (), "file_ls": ()},
+    ),
+    CommandSpec(
+        "delete_file", "file_delete", "file", "从工作区中永久删除指定文件", "<文件名>",
+        ("/delete_file report.docx", "/删除文件 report.docx"),
+        "仅允许删除插件工作区内的文件。",
+        aliases={"删除文件": (), "file_rm": ()},
+    ),
+    CommandSpec(
+        "fileinfo", "file_info", "file", "查看文件处理运行状态、格式开关与依赖情况", "",
+        ("/fileinfo",),
+    ),
+    CommandSpec(
+        "pdf_status", "file_pdf_status", "file", "查看 PDF 转换能力与系统依赖状态", "",
+        ("/pdf_status", "/pdf状态"),
+        aliases={"pdf状态": ()},
+    ),
+    CommandSpec(
+        "doc", "file_doc", "file", "管理当前会话中的上传文件（list / use / clear / help）", "<help|list|use|clear> [参数]",
+        ("/doc list", "/doc use 1 总结重点", "/doc clear"),
+        "上传 Office/PDF/文本文件后会在当前会话内保留，可用 /doc use 选择文件继续提问或转换。",
+    ),
+    CommandSpec(
+        "img", "file_img", "file", "管理用于 Word/PPT 的图片资源池（add / list / active / use / note / clear / help）", "<help|add|list|active|use|note|clear> [参数]",
+        ("/img add 封面图", "/img list", "/img use 1"),
+        "将上传图片注册为受管引用，供 LLM 生成 Word 文档或 PPT 幻灯片时插入。",
+    ),
     # ---------------- 消息处理 ----------------
     CommandSpec(
         "消息", "message", "message", "发送各类 QQ 消息、转发、合并转发和模拟对话", "<操作> [参数]",
@@ -406,7 +439,10 @@ def help_overview(ffmpeg_ok: bool = True) -> str:
 
 _CATEGORY_KEYWORDS = {
     "图片": "image", "gif": "image", "动图": "image", "表情包": "meme", "meme": "meme", "qq": "qq", "转换": "qq",
-    "幻影坦克": "mirage", "幻影": "mirage", "光棱": "prism", "文本": "text", "文字": "text", "md": "text", "视频": "video", "音频": "audio", "语音": "audio", "消息": "message", "消息处理": "message", "帮助": "help",
+    "幻影坦克": "mirage", "幻影": "mirage", "光棱": "prism", "文本": "text", "文字": "text", "md": "text",
+    "视频": "video", "音频": "audio", "语音": "audio",
+    "文件": "file", "文件处理": "file", "office": "file", "word": "file", "excel": "file", "ppt": "file", "pdf": "file",
+    "消息": "message", "消息处理": "message", "帮助": "help",
 }
 
 

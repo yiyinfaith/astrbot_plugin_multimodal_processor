@@ -1,5 +1,12 @@
 # 更新日志
 
+## v1.0.8
+
+- 新增「文件处理」模块（整合 `Clhikari/astrbot_plugin_office_assistant` v1.9.2 的全部文件处理与 LLM 文档能力）：
+  - 插件配置新增独立「文件处理」顶层分组框，重新整理原插件零散配置，并在其下按 **Word**、**Excel**、**PPT**、**PDF** 四个子框分类摆放；Word / Excel / PPT 各自拥有独立生成开关，PDF 不单独设开关、默认常开（随文件处理总开关生效）。
+  - 完整保留并接入 LLM 文件读取（`read_file`、`read_workbook`，含 `.docx` 嵌入图片理解）、结构化 Word / PPT 生成工具链（`create_document`、`add_blocks`、`add_slides`、`finalize_document`、`export_document`，支持 Node 渲染器）、结构化 Excel 工具链与受控脚本（`create_workbook`、`write_rows`、`export_workbook`、`execute_excel_script`）、简易 Office 生成（`create_office_file`）、Office ↔ PDF 互转（`convert_to_pdf`、`convert_from_pdf`）与首页预览图生成。
+  - 新增文件管理指令：`/list_files`（`/文件列表` `/file_ls`）、`/delete_file`（`/删除文件` `/file_rm`）、`/fileinfo`、`/pdf_status`（`/pdf状态`）、`/doc <help|list|use|clear>`、`/img <help|add|list|active|use|note|clear>`，并与本插件已有指令（如附带文本文件的 `/字数统计`）互不抢占。
+
 ## v1.0.6
 
 - 新增「语音互转与 AI 声聊」（整合 `astrbot_plugin_record_converter` 的功能，配置位于「音频处理 → 语音互转与 AI 声聊」独立分组框内）：

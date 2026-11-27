@@ -25,8 +25,12 @@ def test_main_imports_and_registers_all_commands():
     module = importlib.import_module("mmp.main")
     assert issubclass(module.MultimodalProcessor, Star)
     handlers = [h for h in star_handlers_registry if h.handler_module_path == "mmp.main"]
-    # 每条指令一个处理函数，外加「@某人 /指令」监听器和主动转语音结果装饰器
-    assert len(handlers) == len(COMMANDS) + 2
+    # 每条指令一个处理函数，外加 6 个 @llm_tool、on_message、on_decorating_result、on_file_message、before_llm_chat，以及可选的 on_plugin_error
+    from astrbot.api.event import filter as astr_filter
+
+    extra_hooks = 4 + (1 if getattr(astr_filter, "on_plugin_error", None) is not None else 0)
+    # 确认至少包含全部指令与钩子（不同 AstrBot 版本中 @llm_tool 是否计入 star_handlers_registry 可能不同）
+    assert len(handlers) in {len(COMMANDS) + extra_hooks, len(COMMANDS) + extra_hooks + 6}
 
 
 def test_listener_runs_before_proactive_reply_but_after_whitelist():
