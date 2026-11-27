@@ -25,8 +25,8 @@ def test_main_imports_and_registers_all_commands():
     module = importlib.import_module("mmp.main")
     assert issubclass(module.MultimodalProcessor, Star)
     handlers = [h for h in star_handlers_registry if h.handler_module_path == "mmp.main"]
-    # 每条指令一个处理函数，外加 on_message、on_decorating_result、on_file_message、before_llm_chat（以及部分版本计入的 6 个 @llm_tool）
-    assert len(handlers) in {len(COMMANDS) + 4, len(COMMANDS) + 10}
+    # 每条指令一个处理函数，外加「@某人 /指令」监听器和主动转语音结果装饰器
+    assert len(handlers) == len(COMMANDS) + 2
 
 
 def test_listener_runs_before_proactive_reply_but_after_whitelist():

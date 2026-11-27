@@ -80,7 +80,7 @@ def test_help_texts_cover_everything():
     for spec in COMMANDS:
         assert f"/{spec.name}" in overview
         assert spec.summary in help_for(spec.name)
-    for word in ("图片", "QQ", "幻影坦克", "视频", "音频", "文件", "office", "pdf", "消息"):
+    for word in ("图片", "QQ", "幻影坦克", "视频", "音频", "消息"):
         assert help_for(word)
     assert "FFmpeg" in help_overview(ffmpeg_ok=False)
 
@@ -93,8 +93,8 @@ def test_media_commands_have_examples():
 def test_schema_matches_settings_dataclasses():
     schema = json.loads((ROOT / "_conf_schema.json").read_text(encoding="utf-8"))
     names = setting_names()
-    assert list(schema) == ["general", "text", "image", "video", "audio", "file", "message"]
-    assert [schema[g]["description"] for g in schema] == ["通用设置", "文本处理", "图片处理", "视频处理", "音频处理", "文件处理", "消息处理"]
+    assert list(schema) == ["general", "text", "image", "video", "audio", "message"]
+    assert [schema[g]["description"] for g in schema] == ["通用设置", "文本处理", "图片处理", "视频处理", "音频处理", "消息处理"]
     assert set(schema) == set(names)
     defaults = Settings()
     def flatten(items, prefix=""):
@@ -109,12 +109,6 @@ def test_schema_matches_settings_dataclasses():
     assert [b["description"] for b in schema["image"]["items"].values()] == ["基础", "动图（GIF）", "Meme Generator 表情包", "QQ 图片保存（仅 OneBot v11）", "幻影坦克", "光棱坦克"]
     assert schema["audio"]["items"]["record"]["type"] == "object"
     assert schema["audio"]["items"]["record"]["description"] == "语音互转与 AI 声聊"
-    file_boxes = {k: v for k, v in schema["file"]["items"].items() if v.get("type") == "object"}
-    assert list(file_boxes) == ["word", "excel", "ppt", "pdf"]
-    assert [b["description"] for b in file_boxes.values()] == ["Word", "Excel", "PPT", "PDF"]
-    assert "enable" not in file_boxes["pdf"]["items"]
-    for fmt in ("word", "excel", "ppt"):
-        assert file_boxes[fmt]["items"]["enable"]["default"] is True
     for group, mapping in names.items():
         items = flatten(schema[group]["items"])
         assert set(items) == set(mapping), group

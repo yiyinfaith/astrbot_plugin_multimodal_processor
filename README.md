@@ -4,9 +4,9 @@
 
 # 多模态处理器
 
-AstrBot 多模态工具插件：图片 / GIF、表情包生成、QQ 图片保存、幻影坦克与光棱坦克、文本、视频、音频、语音互转、Word / Excel / PPT / PDF 文件处理与 LLM 文档工具，以及 QQ 消息发送、转发与合并转发。
+AstrBot 本地多模态工具插件：图片 / GIF、表情包生成、QQ 图片保存、幻影坦克与光棱坦克、文本、视频、音频，以及 QQ 消息发送、转发与合并转发。
 
-媒体处理均在本地完成；文件处理模块支持与 LLM 协作读写与生成 Office/PDF 文档。
+全部在本地完成，不调用大模型。
 
 </div>
 
@@ -139,31 +139,6 @@ AstrBot 多模态工具插件：图片 / GIF、表情包生成、QQ 图片保存
 | `/转文件` | `[格式]` | 把引用的语音消息保存为可下载音频文件（默认按配置格式导出，以「昵称_时间」命名）；QQ 支持私聊发送 |
 
 开启「音频处理 → 语音互转与 AI 声聊」中的「主动转语音发送的概率」后，机器人会按概率将短文本回复自动转为语音发送（默认 `0` 关闭，支持限制仅处理 LLM 回复和最大字数）。
-
-### 文件处理（Word / Excel / PPT / PDF）
-
-整合 Office 与 PDF 读写、结构化生成及格式转换能力（群聊与私聊所有用户均可直接使用，发送文件时不 @ 用户，无持久化工作区，临时文件用完即清）。
-
-采用交互式材料收集流程，平时不会拦截普通聊天中的文件或图片：
-
-1. 发送启动指令（可附带或引用初始文件/图片/文字）；
-2. 依次发送文档文件（Word/Excel/PPT/PDF/文本代码）、图片（供插入 Word/PPT）和多段文字要求，收集期间不逐条回复；
-3. 录入阶段可随时发送 `/设置`（QQ 以合并转发菜单展示，回复编号如 `2 5` 修改，`0` 退出）、`/设置重置`、`/清除失败项` 或 `/取消`；
-4. 最后发送 `/生成` 开始处理：纯格式转换（Office→PDF、PDF→Word、PDF→Excel）直接本地转换，其余分析/生成/修改交由主对话大模型调用文档工具链完成。
-
-| 指令 | 别名（不区分大小写） | 说明 |
-| :--- | :--- | :--- |
-| `/文件处理` | `/文件` `/文档处理` `/处理文件` | 开始收集文件、图片与文字要求，最后 `/生成` 处理 |
-| `/Word` | `/生成Word` `/转Word` | 预设生成 Word（`.docx`）；仅发 PDF 无其他文字时直接本地 PDF→Word |
-| `/Excel` | `/生成Excel` `/转Excel` | 预设生成/修改 Excel（`.xlsx`）；仅发 PDF 无其他文字时直接本地 PDF→Excel |
-| `/PPT` | `/生成PPT` | 预设生成 PPT 演示文稿（`.pptx`） |
-| `/PDF` | `/转PDF` | 预设将 Office 文件本地转换为 PDF |
-| `/文件状态` | `/文件信息` | 查看文件处理格式开关、Node 渲染器与 PDF 转换依赖 |
-| `/PDF状态` | | 查看 Office→PDF / PDF→Word / PDF→Excel 详细环境与依赖 |
-
-**LLM 工具**：始终保留并向主对话模型提供 `read_file`、`read_workbook`、结构化 Word / PPT 四步链（`create_document` → `add_blocks` / `add_slides` → `finalize_document` → `export_document`）、结构化 Excel 三步链（`create_workbook` → `write_rows` → `export_workbook`）、`execute_excel_script`、`create_office_file` 以及 `convert_to_pdf` / `convert_from_pdf`。
-
-> 结构化 Word / PPT 导出依赖内置的 Node 渲染器，首次部署需在 `processors/office/word_renderer_js/` 目录执行 `npm install && npm run build`；Linux/macOS 下 Office → PDF 需安装 LibreOffice。
 
 ### 消息处理
 
@@ -304,7 +279,7 @@ sed -i -E 's/^(Requires-Dist: Pillow \(>=10\.0\.0),<1[12]\.0\.0\)/\1)/' .venv/li
 
 ## 配置
 
-在 WebUI 的插件配置中设置，分为通用设置、文本处理、图片处理、视频处理、音频处理、文件处理、消息处理。下表列出常用项，全部字段和默认值见 [_conf_schema.json](./_conf_schema.json)。
+在 WebUI 的插件配置中设置，分为通用设置、文本处理、图片处理、视频处理、音频处理、消息处理。下表列出常用项，全部字段和默认值见 [_conf_schema.json](./_conf_schema.json)。
 
 | 位置 | 配置 | 默认 | 说明 |
 | :--- | :--- | :--- | :--- |
@@ -349,11 +324,6 @@ sed -i -E 's/^(Requires-Dist: Pillow \(>=10\.0\.0),<1[12]\.0\.0\)/\1)/' .venv/li
 | 音频 → 语音互转与 AI 声聊 | 启用 / 导出格式 / 仅私聊 | 开 / mp3 / 关 | 控制 `/转语音`、`/转文件` 与主动转语音 |
 | | AI 声聊中转群号 / 角色 | 空 / 温柔妹妹 | 填写中转群号后私聊也能使用 QQ AI 声聊，且不显示 AI 语音标识 |
 | | 主动转语音概率 / 仅 LLM / 最大字数 | 0 / 开 / 50 | 大于 0 时按概率把短回复转为语音发送 |
-| 文件处理 | 启用 / 大小上限 / 收集超时 | 开 / 20 MB / 120 秒 | 群聊与私聊全员可用，无工作区，临时文件用完即清 |
-| 文件处理 → Word | 启用 / 图片理解 / 默认字体 | 开 / 开 / 空 | 默认字体统一作用于正文、标题与表格 |
-| 文件处理 → Excel | 启用 / 本地脚本工具 | 开 / 关 | `allow_local_excel_script` 控制 `local` runtime 下是否暴露脚本工具 |
-| 文件处理 → PPT | 启用 | 开 | 控制 PPT 演示文稿生成 |
-| 文件处理 → PDF | 导出首页预览图 | 开 | PDF 转换默认常开（不单独设开关）；预览图需 PyMuPDF |
 | 消息 | 启用 / 使用者身份 / 冷却 | 开 / 所有人 / 3 秒 | 身份可选所有人、群主和群管理员、仅 Bot 管理员 |
 | | 各功能开关 | 全开 | 基础消息、卡片、@、转发、合并、模拟分别开关 |
 | | 谁可以 @全体成员 | 仅 Bot 管理员 | 可改为群主和群管理员，或禁止 |
@@ -402,6 +372,5 @@ sed -i -E 's/^(Requires-Dist: Pillow \(>=10\.0\.0),<1[12]\.0\.0\)/\1)/' .venv/li
 - [astrbot_plugin_multimsg](https://github.com/Zhalslar/astrbot_plugin_multimsg)（Zhalslar，原仓库已无法访问）
 - [astrbot_plugin_SessionFaker](https://github.com/advent259141/astrbot_plugin_SessionFaker)
 - [astrbot_plugin_record_converter](https://github.com/Zhalslar/astrbot_plugin_record_converter)
-- [astrbot_plugin_office_assistant](https://github.com/Clhikari/astrbot_plugin_office_assistant)
 
 光棱坦克原理参考 [TankFactory](https://github.com/TankFactory)。本项目采用 [AGPL-3.0](./LICENSE) 发布，第三方许可与版权说明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

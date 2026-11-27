@@ -1,13 +1,5 @@
 # 更新日志
 
-## v1.0.8
-
-- 新增「文件处理」模块（整合 `Clhikari/astrbot_plugin_office_assistant` v1.9.2 的文档处理与 LLM 工具能力，并重构为交互式材料收集流程）：
-  - 插件配置新增独立「文件处理」顶层分组框（位于「消息处理」上方），精简配置并在其下按 **Word**、**Excel**、**PPT**、**PDF** 四个子框分类摆放；Word / Excel / PPT 各自拥有独立生成开关，PDF 不单独设开关、默认常开。
-  - 采用与 AIGen 一致的交互式文件材料收集机制：发送 `/文件处理`（或 `/Word`、`/Excel`、`/PPT`、`/PDF`，兼容大小写）启动收集，连续发文档/图片/文字，支持 `/设置`（QQ 合并转发编号菜单）、`/设置重置`、`/清除失败项`、`/取消`，最后发送 `/生成` 提交处理；非收集状态下不拦截普通消息与图片，无等待延迟，无持久化工作区概念，临时文件用完即清。
-  - 纯格式转换（Office→PDF、PDF→Word、PDF→Excel）支持本地直出，同时完整保留 `read_file`、`read_workbook`、结构化 Word/PPT/Excel 工具链、`execute_excel_script`、`convert_to_pdf`、`convert_from_pdf` 等 LLM 工具供主对话模型处理。
-  - 全部命令中文化：`/文件处理`（`/文件` `/文档处理` `/处理文件`）、`/Word`（`/生成Word` `/转Word`）、`/Excel`（`/生成Excel` `/转Excel`）、`/PPT`（`/生成PPT`）、`/PDF`（`/转PDF`）、`/文件状态`（`/文件信息`）、`/PDF状态`，移除旧英文工作区命令。
-
 ## v1.0.6
 
 - 新增「语音互转与 AI 声聊」（整合 `astrbot_plugin_record_converter` 的功能，配置位于「音频处理 → 语音互转与 AI 声聊」独立分组框内）：

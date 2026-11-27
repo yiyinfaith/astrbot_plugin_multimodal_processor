@@ -59,7 +59,6 @@ CATEGORIES: dict[str, str] = {
     "text": "文本",
     "video": "视频（需要 FFmpeg）",
     "audio": "音频（需要 FFmpeg）",
-    "file": "文件处理（Word / Excel / PPT / PDF）",
     "message": "消息处理（QQ 为主）",
     "help": "帮助",
 }
@@ -262,46 +261,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
         ("引用语音发送 /转文件", "/转文件 wav"),
         "默认按配置格式保存（默认 mp3），以「发送者昵称_时间」命名。QQ 上可在配置中设为私聊发送，避免占用群文件。",
     ),
-    # ---------------- 文件处理 ----------------
-    CommandSpec(
-        "文件处理", "file_start", "file", "开始收集文件、图片与文字要求，最后发送 /生成 处理", "[初始要求]",
-        ("/文件处理", "/文件 帮我总结这份报告"),
-        "录入阶段可继续发送文档、图片和文字，发 /设置 调整参数，/清除失败项 清除读取失败记录，/取消 退出，最后 /生成 开始处理。",
-        aliases={"文件": (), "文档处理": (), "处理文件": ()},
-    ),
-    CommandSpec(
-        "Word", "file_word", "file", "开始收集材料并生成 Word 文档（或 PDF 转 Word）", "[初始要求]",
-        ("/Word 写一份项目复盘报告", "/转Word"),
-        "录入阶段发送 /设置 可调整主题与排版密度，最后 /生成 开始处理；仅上传 PDF 且无其他文字时直接本地转为 Word。",
-        aliases={"生成Word": (), "转Word": ()},
-    ),
-    CommandSpec(
-        "Excel", "file_excel", "file", "开始收集材料并生成/修改 Excel 表格（或 PDF 转 Excel）", "[初始要求]",
-        ("/Excel 汇总销售数据", "/转Excel"),
-        "录入阶段发送 /设置 可调整模式，最后 /生成 开始处理；仅上传 PDF 且无其他文字时直接本地提取表格为 Excel。",
-        aliases={"生成Excel": (), "转Excel": ()},
-    ),
-    CommandSpec(
-        "PPT", "file_ppt", "file", "开始收集材料并生成 PPT 演示文稿", "[初始要求]",
-        ("/PPT 做一个季度汇报", "/生成PPT"),
-        "录入阶段可同时发送文档、图片和文字，最后 /生成 开始制作 PPT。",
-        aliases={"生成PPT": ()},
-    ),
-    CommandSpec(
-        "PDF", "file_pdf", "file", "开始收集 Office 文件并转换为 PDF", "[初始要求]",
-        ("/PDF", "/转PDF"),
-        "上传 Word/Excel/PPT 后发送 /生成 即可直接本地转为 PDF（不消耗大模型）；带修改要求时交由模型处理后转换。",
-        aliases={"转PDF": ()},
-    ),
-    CommandSpec(
-        "文件状态", "file_status", "file", "查看文件处理状态、格式开关与渲染/转换依赖", "",
-        ("/文件状态", "/文件信息"),
-        aliases={"文件信息": ()},
-    ),
-    CommandSpec(
-        "PDF状态", "file_pdf_status", "file", "查看 PDF 转换能力与系统依赖状态", "",
-        ("/PDF状态",),
-    ),
     # ---------------- 消息处理 ----------------
     CommandSpec(
         "消息", "message", "message", "发送各类 QQ 消息、转发、合并转发和模拟对话", "<操作> [参数]",
@@ -447,10 +406,7 @@ def help_overview(ffmpeg_ok: bool = True) -> str:
 
 _CATEGORY_KEYWORDS = {
     "图片": "image", "gif": "image", "动图": "image", "表情包": "meme", "meme": "meme", "qq": "qq", "转换": "qq",
-    "幻影坦克": "mirage", "幻影": "mirage", "光棱": "prism", "文本": "text", "文字": "text", "md": "text",
-    "视频": "video", "音频": "audio", "语音": "audio",
-    "文件": "file", "文件处理": "file", "office": "file", "word": "file", "excel": "file", "ppt": "file", "pdf": "file",
-    "消息": "message", "消息处理": "message", "帮助": "help",
+    "幻影坦克": "mirage", "幻影": "mirage", "光棱": "prism", "文本": "text", "文字": "text", "md": "text", "视频": "video", "音频": "audio", "语音": "audio", "消息": "message", "消息处理": "message", "帮助": "help",
 }
 
 

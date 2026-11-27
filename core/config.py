@@ -450,81 +450,6 @@ class MessageSettings:
 
 
 @dataclass(slots=True)
-class FileSettings:
-    """文件处理通用设置（对应配置界面「文件处理」顶层项）。"""
-
-    enable: bool = True
-    max_file_size_mb: int = 20
-    collection_timeout_seconds: int = 120
-
-    @classmethod
-    def load(cls, raw: dict) -> "FileSettings":
-        return cls(
-            enable=_bool(raw.get("enable"), True),
-            max_file_size_mb=_int(raw.get("max_file_size_mb"), 20, 1, 1_000_000),
-            collection_timeout_seconds=_int(raw.get("collection_timeout_seconds"), 120, 15, 1800),
-        )
-
-
-@dataclass(slots=True)
-class FileWordSettings:
-    """文件处理 - Word 子分组。"""
-
-    enable: bool = True
-    enable_docx_image_review: bool = True
-    default_font_name: str = ""
-
-    @classmethod
-    def load(cls, raw: dict) -> "FileWordSettings":
-        return cls(
-            enable=_bool(raw.get("enable"), True),
-            enable_docx_image_review=_bool(raw.get("enable_docx_image_review"), True),
-            default_font_name=_str(raw.get("default_font_name"), "") if raw.get("default_font_name") else "",
-        )
-
-
-@dataclass(slots=True)
-class FileExcelSettings:
-    """文件处理 - Excel 子分组。"""
-
-    enable: bool = True
-    allow_local_excel_script: bool = False
-
-    @classmethod
-    def load(cls, raw: dict) -> "FileExcelSettings":
-        return cls(
-            enable=_bool(raw.get("enable"), True),
-            allow_local_excel_script=_bool(raw.get("allow_local_excel_script"), False),
-        )
-
-
-@dataclass(slots=True)
-class FilePptSettings:
-    """文件处理 - PPT 子分组。"""
-
-    enable: bool = True
-
-    @classmethod
-    def load(cls, raw: dict) -> "FilePptSettings":
-        return cls(
-            enable=_bool(raw.get("enable"), True),
-        )
-
-
-@dataclass(slots=True)
-class FilePdfSettings:
-    """文件处理 - PDF 子分组（PDF 转换默认常开，不单独设置开关）。"""
-
-    enable_preview: bool = True
-
-    @classmethod
-    def load(cls, raw: dict) -> "FilePdfSettings":
-        return cls(
-            enable_preview=_bool(raw.get("enable_preview"), True),
-        )
-
-
-@dataclass(slots=True)
 class Settings:
     general: GeneralSettings = field(default_factory=GeneralSettings)
     image: ImageSettings = field(default_factory=ImageSettings)
@@ -536,11 +461,6 @@ class Settings:
     record: RecordSettings = field(default_factory=RecordSettings)
     meme: MemeSettings = field(default_factory=MemeSettings)
     message: MessageSettings = field(default_factory=MessageSettings)
-    file: FileSettings = field(default_factory=FileSettings)
-    file_word: FileWordSettings = field(default_factory=FileWordSettings)
-    file_excel: FileExcelSettings = field(default_factory=FileExcelSettings)
-    file_ppt: FilePptSettings = field(default_factory=FilePptSettings)
-    file_pdf: FilePdfSettings = field(default_factory=FilePdfSettings)
 
     @classmethod
     def load(cls, config: Any | None) -> "Settings":
@@ -555,7 +475,6 @@ class Settings:
 
         image_raw = group("image")
         audio_raw = group("audio")
-        file_raw = group("file")
         return cls(
             general=GeneralSettings.load({**group("general"), **{"text_" + k: v for k, v in group("text").items()}}),
             image=ImageSettings.load({**_sub(image_raw, "basic"), **_sub(image_raw, "gif")}),
@@ -567,11 +486,6 @@ class Settings:
             record=RecordSettings.load(_sub(audio_raw, "record")),
             meme=MemeSettings.load(_sub(image_raw, "meme")),
             message=MessageSettings.load(group("message")),
-            file=FileSettings.load(file_raw),
-            file_word=FileWordSettings.load(_sub(file_raw, "word")),
-            file_excel=FileExcelSettings.load(_sub(file_raw, "excel")),
-            file_ppt=FilePptSettings.load(_sub(file_raw, "ppt")),
-            file_pdf=FilePdfSettings.load(_sub(file_raw, "pdf")),
         )
 
 
@@ -593,14 +507,6 @@ def setting_names() -> dict[str, dict[str, tuple[str, str]]]:
         image[f"{box}.{f.name}"] = ("image", f.name)
     for box, cls in (("qq", QQSettings), ("mirage", MirageSettings), ("prism", PrismSettings), ("meme", MemeSettings)):
         image.update({f"{box}.{f.name}": (box, f.name) for f in fields(cls)})
-    file_map: dict[str, tuple[str, str]] = {f.name: ("file", f.name) for f in fields(FileSettings)}
-    for box, target, cls in (
-        ("word", "file_word", FileWordSettings),
-        ("excel", "file_excel", FileExcelSettings),
-        ("ppt", "file_ppt", FilePptSettings),
-        ("pdf", "file_pdf", FilePdfSettings),
-    ):
-        file_map.update({f"{box}.{f.name}": (target, f.name) for f in fields(cls)})
     return {
         "general": {f.name: ("general", f.name) for f in fields(GeneralSettings) if not f.name.startswith("text_")},
         "image": image,
@@ -610,6 +516,5 @@ def setting_names() -> dict[str, dict[str, tuple[str, str]]]:
             **{f.name: ("audio", f.name) for f in fields(AudioSettings)},
             **{f"record.{f.name}": ("record", f.name) for f in fields(RecordSettings)},
         },
-        "file": file_map,
         "message": {f.name: ("message", f.name) for f in fields(MessageSettings)},
     }
