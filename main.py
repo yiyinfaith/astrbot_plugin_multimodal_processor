@@ -25,20 +25,9 @@ PLUGIN_NAME = "multimodal_processor"
 # AstrBot 原生 LLM 和判断决策插件的主动接话（110）看到「已发送过回复」会跳过，
 # 所以这里只需排在接话之前、判断决策的消息观察（130/140）之后。
 LISTENER_PRIORITY = 120
-FILE_LISTENER_PRIORITY = 100
-
-# 向后兼容：旧版本 AstrBot 可能未公开 on_plugin_error 钩子
-_on_plugin_error_decorator = getattr(filter, "on_plugin_error", None)
-if _on_plugin_error_decorator is None:
-
-    def on_plugin_error_filter(*args, **kwargs):
-        def decorator(func):
-            return func
-
-        return decorator
-
-else:
-    on_plugin_error_filter = _on_plugin_error_decorator
+# 高于本插件表情包/兜底监听器（120）与 AIGen 收集监听器（100），但仅在发起者处于文件收集会话时生效，
+# 非收集状态下立刻放行，避免与 AIGen 的 /生成 /设置 /取消 或表情包关键词互相干扰。
+FILE_LISTENER_PRIORITY = 125
 
 
 class MultimodalProcessor(Star):
@@ -103,27 +92,13 @@ class MultimodalProcessor(Star):
 
     @filter.event_message_type(filter.EventMessageType.ALL, priority=FILE_LISTENER_PRIORITY)
     async def on_file_message(self, event: AstrMessageEvent):
-        """拦截并缓冲上传的 Office / PDF / 文本文件与图片资源"""
+        """仅在用户处于文件材料收集会话时接收文件、图片、文字及 /设置 /生成 /取消 /清除失败项"""
         await self.app.office.on_file_message(event)
 
     @filter.on_llm_request()
     async def before_llm_chat(self, event: AstrMessageEvent, req: ProviderRequest):
         """按文件处理配置控制 LLM 文件工具可见性与上下文注入"""
         await self.app.office.before_llm_chat(event, req)
-
-    @on_plugin_error_filter()
-    async def on_plugin_error(
-        self,
-        event: AstrMessageEvent,
-        plugin_name: str,
-        handler_name: str,
-        error: Exception,
-        traceback_text: str,
-    ) -> None:
-        """按配置将本插件未捕获异常转发到指定调试会话"""
-        await self.app.office.on_plugin_error(
-            event, plugin_name, handler_name, error, traceback_text
-        )
 
     # ------------------------------------------------------------ 文件处理 LLM 工具
     @llm_tool(name="read_file")
@@ -669,35 +644,40 @@ class MultimodalProcessor(Star):
         await self.app.handle_command(event, "转文件")
 
     # ------------------------------------------------------------ 文件处理
-    @filter.command("list_files", alias={"文件列表", "file_ls"})
-    async def cmd_file_list(self, event: AstrMessageEvent):
-        """列出工作区中的 Office 文件"""
-        await self.app.handle_command(event, "list_files")
+    @filter.command("文件处理", alias={"文件", "文档处理", "处理文件"})
+    async def cmd_file_start(self, event: AstrMessageEvent):
+        """开始收集文件、图片与文字要求，最后发送 /生成 处理"""
+        await self.app.handle_command(event, "文件处理")
 
-    @filter.command("delete_file", alias={"删除文件", "file_rm"})
-    async def cmd_file_delete(self, event: AstrMessageEvent):
-        """从工作区中永久删除指定文件，例：/delete_file report.docx"""
-        await self.app.handle_command(event, "delete_file")
+    @filter.command("Word", alias={"生成Word", "转Word"})
+    async def cmd_file_word(self, event: AstrMessageEvent):
+        """开始收集材料并生成 Word 文档（或 PDF 转 Word）"""
+        await self.app.handle_command(event, "Word")
 
-    @filter.command("fileinfo")
-    async def cmd_file_info(self, event: AstrMessageEvent):
-        """查看文件处理运行状态、格式开关与依赖情况"""
-        await self.app.handle_command(event, "fileinfo")
+    @filter.command("Excel", alias={"生成Excel", "转Excel"})
+    async def cmd_file_excel(self, event: AstrMessageEvent):
+        """开始收集材料并生成/修改 Excel 表格（或 PDF 转 Excel）"""
+        await self.app.handle_command(event, "Excel")
 
-    @filter.command("pdf_status", alias={"pdf状态"})
+    @filter.command("PPT", alias={"生成PPT"})
+    async def cmd_file_ppt(self, event: AstrMessageEvent):
+        """开始收集材料并生成 PPT 演示文稿"""
+        await self.app.handle_command(event, "PPT")
+
+    @filter.command("PDF", alias={"转PDF"})
+    async def cmd_file_pdf(self, event: AstrMessageEvent):
+        """开始收集 Office 文件并转换为 PDF"""
+        await self.app.handle_command(event, "PDF")
+
+    @filter.command("文件状态", alias={"文件信息"})
+    async def cmd_file_status(self, event: AstrMessageEvent):
+        """查看文件处理状态、格式开关与渲染/转换依赖"""
+        await self.app.handle_command(event, "文件状态")
+
+    @filter.command("PDF状态")
     async def cmd_file_pdf_status(self, event: AstrMessageEvent):
         """查看 PDF 转换能力与系统依赖状态"""
-        await self.app.handle_command(event, "pdf_status")
-
-    @filter.command("doc")
-    async def cmd_file_doc(self, event: AstrMessageEvent):
-        """管理当前会话中的上传文件：/doc <help|list|use|clear>"""
-        await self.app.handle_command(event, "doc")
-
-    @filter.command("img")
-    async def cmd_file_img(self, event: AstrMessageEvent):
-        """管理 Word/PPT 图片资源池：/img <help|add|list|active|use|note|clear>"""
-        await self.app.handle_command(event, "img")
+        await self.app.handle_command(event, "PDF状态")
 
     # ------------------------------------------------------------ 消息处理
     @filter.command("消息")

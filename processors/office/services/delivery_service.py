@@ -27,8 +27,11 @@ class DeliveryService:
         self._auto_delete = auto_delete
         self._reply_to_user = reply_to_user
 
-    async def _generate_preview(self, file_path: Path) -> Path | None:
-        if not self._enable_preview:
+    async def _generate_preview(
+        self, file_path: Path, *, enable_override: bool | None = None
+    ) -> Path | None:
+        enabled = self._enable_preview if enable_override is None else bool(enable_override)
+        if not enabled:
             return None
 
         try:
@@ -109,7 +112,13 @@ class DeliveryService:
                 await self._send_success_message(event, file_path, success_message)
             except Exception as exc:
                 logger.warning(f"[文件管理] 成功提示发送失败，正式文件已发送: {exc}")
-            preview_path = await self._generate_preview(file_path)
+            get_extra = getattr(event, "get_extra", None)
+            preview_override = (
+                get_extra("mmp_file_enable_preview", None) if callable(get_extra) else None
+            )
+            preview_path = await self._generate_preview(
+                file_path, enable_override=preview_override
+            )
             await self._send_preview_if_available(event, preview_path)
         finally:
             await self._delete_file_if_needed(file_path, "文件")

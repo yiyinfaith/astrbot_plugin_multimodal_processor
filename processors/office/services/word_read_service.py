@@ -112,10 +112,17 @@ class WordReadService:
         display_name: str,
         suffix: str,
         file_size: int,
+        *,
+        include_images_override: bool | None = None,
     ) -> AsyncGenerator[str | mcp.types.CallToolResult, None]:
+        enable_review = (
+            self._enable_docx_image_review
+            if include_images_override is None
+            else bool(include_images_override)
+        )
         extracted = self._workspace_service.extract_word_content(
             resolved_path,
-            include_images=self._enable_docx_image_review,
+            include_images=enable_review,
         )
         if extracted is None:
             yield f"错误：文件 '{display_name}' 无法读取，可能未安装对应解析库"
@@ -125,7 +132,7 @@ class WordReadService:
             getattr(extracted, "image_paths", [])
         )
 
-        if not self._enable_docx_image_review:
+        if not enable_review:
             text_chunks: list[str] = []
             for item in getattr(extracted, "items", []):
                 if item.type != WORD_ITEM_TEXT:

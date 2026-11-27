@@ -605,61 +605,19 @@
         "description": "启用文件处理",
         "type": "bool",
         "default": true,
-        "hint": "总开关。开启后允许 LLM 读取文本/代码/Office/PDF 文件、管理上传文件（/doc）与图片资源池（/img），并启用下方各格式能力。"
-      },
-      "auto_block_execution_tools": {
-        "description": "自动屏蔽系统 shell/python 工具",
-        "type": "bool",
-        "default": true,
-        "hint": "文件处理生效时自动隐藏 astrbot_execute_shell、astrbot_execute_python、astrbot_execute_ipython，减少模型误用通用执行工具。"
+        "hint": "总开关。开启后可使用 /文件处理（及 /Word、/Excel、/PPT、/PDF）收集文件并由 /生成 提交处理，同时向主对话模型提供文件读写与生成工具。"
       },
       "max_file_size_mb": {
         "description": "最大文件大小（MB）",
         "type": "int",
         "default": 20,
-        "hint": "允许读取或发送的最大文件大小（MB）。设置过大可能导致内存不足或发送失败。"
+        "hint": "允许收集、读取或发送的单文件大小上限（MB）。"
       },
-      "auto_delete_files": {
-        "description": "发送后自动删除生成文件",
-        "type": "bool",
-        "default": true,
-        "hint": "开启后使用临时目录并在发送完成后清理；关闭后保存在 data/plugin_data/multimodal_processor/files/。"
-      },
-      "allow_external_input_files": {
-        "description": "允许读取工作区外绝对路径",
-        "type": "bool",
-        "default": false,
-        "hint": "开启后 read_file、convert_to_pdf、convert_from_pdf 可读取工作区外绝对路径文件；/delete_file 仍仅限工作区内。"
-      },
-      "message_buffer_seconds": {
-        "description": "文件上传合并等待时间（秒）",
-        "type": "float",
-        "default": 4.0,
-        "hint": "收到文件后等待这段时间，将期间连续收到的文件和文字合并为同一批处理。"
-      },
-      "image_llm_delay_seconds": {
-        "description": "图片等待 /img add 延迟（秒）",
-        "type": "float",
-        "default": 3.0,
-        "hint": "上传图片后延迟此时长再请求 LLM；期间收到 /img add 则跳过 LLM 请求，设为 0 不延迟。"
-      },
-      "upload_session_ttl_seconds": {
-        "description": "会话上传文件保留时间（秒）",
+      "collection_timeout_seconds": {
+        "description": "材料收集超时（秒）",
         "type": "int",
-        "default": 600,
-        "hint": "上传文件在当前会话内保留的时长，供 /doc list、/doc use、/doc clear 使用。"
-      },
-      "recent_text_ttl_seconds": {
-        "description": "文本缓存时间（秒）",
-        "type": "int",
-        "default": 20,
-        "hint": "兼容先发文字再发文件的短时文本缓存时长，一般无需修改。"
-      },
-      "debug_error_hook_target_session": {
-        "description": "报错转发目标会话",
-        "type": "string",
-        "default": "",
-        "hint": "格式：<platform.id>:<MessageType>:<target_id>（如 default:FriendMessage:123456）。留空则不转发。"
+        "default": 120,
+        "hint": "发送 /文件处理 后等待收集材料、/设置 与 /生成 的总时限（15～1800 秒），超时自动取消并清理临时文件。"
       },
       "word": {
         "description": "Word",
@@ -669,49 +627,19 @@
             "description": "启用 Word 文档生成",
             "type": "bool",
             "default": true,
-            "hint": "允许模型通过结构化文档工具链生成 .docx 文档（需构建 Node 渲染器）。"
+            "hint": "允许生成 .docx 文档（四步结构化文档工具链，需构建 Node 渲染器）。"
           },
           "enable_docx_image_review": {
             "description": "启用 Word 图片理解",
             "type": "bool",
             "default": true,
-            "hint": "读取 .docx 时将文档内嵌入图片注入多模态上下文；关闭后仅按纯文本读取。"
-          },
-          "max_inline_docx_image_mb": {
-            "description": "Word 嵌入图片注入大小上限（MB）",
-            "type": "int",
-            "default": 2,
-            "hint": "单张嵌入图片超过该大小时不注入多模态上下文，仅保留文本说明。"
-          },
-          "max_inline_docx_image_count": {
-            "description": "Word 嵌入图片最多注入张数",
-            "type": "int",
-            "default": 3,
-            "hint": "读取 .docx 时最多注入多模态上下文的图片数量。"
+            "hint": "读取 .docx 时将嵌入图片注入多模态上下文；关闭后仅按纯文本读取。"
           },
           "default_font_name": {
-            "description": "正文默认字体",
+            "description": "默认字体",
             "type": "string",
             "default": "",
-            "hint": "模型未指定字体时使用（如 Microsoft YaHei、Source Han Sans SC）；留空使用内置默认值。"
-          },
-          "default_heading_font_name": {
-            "description": "标题默认字体",
-            "type": "string",
-            "default": "",
-            "hint": "留空时跟随正文默认字体。"
-          },
-          "default_table_font_name": {
-            "description": "表格默认字体",
-            "type": "string",
-            "default": "",
-            "hint": "留空时跟随正文默认字体。"
-          },
-          "default_code_font_name": {
-            "description": "代码默认字体",
-            "type": "string",
-            "default": "",
-            "hint": "留空时使用内置默认值。"
+            "hint": "统一作用于正文、标题与表格（如 Microsoft YaHei、Source Han Sans SC）；留空使用内置默认。"
           }
         }
       },
@@ -723,31 +651,13 @@
             "description": "启用 Excel 表格生成",
             "type": "bool",
             "default": true,
-            "hint": "允许模型通过工作簿工具链、Excel 脚本或简易工具生成和修改 .xlsx 表格。"
+            "hint": "允许通过工作簿工具链、Excel 脚本或简易工具生成和修改 .xlsx 表格。"
           },
           "allow_local_excel_script": {
             "description": "允许本地 Excel 脚本工具",
             "type": "bool",
             "default": false,
-            "hint": "当 AstrBot computer_use_runtime 为 local 时暴露 execute_excel_script。脚本会在本机运行，请仅在可信环境开启。"
-          },
-          "max_excel_preview_rows": {
-            "description": "Excel 预览最大行数",
-            "type": "int",
-            "default": 2000,
-            "hint": "读取 Excel 时每个 Sheet 最多展示的行数，0 表示不限。"
-          },
-          "max_excel_preview_chars": {
-            "description": "Excel 预览最大字符数",
-            "type": "int",
-            "default": 200000,
-            "hint": "读取 Excel 时每个 Sheet 最多展示的字符数，0 表示不限。"
-          },
-          "max_excel_preview_sheets": {
-            "description": "Excel 预览最大 Sheet 数",
-            "type": "int",
-            "default": 0,
-            "hint": "读取 Excel 时最多展示的 Sheet 数量，0 表示不限。"
+            "hint": "当 AstrBot computer_use_runtime 为 local 时暴露 execute_excel_script（脚本会在本机运行，请仅在可信环境开启）。"
           }
         }
       },
@@ -759,7 +669,7 @@
             "description": "启用 PPT 演示文稿生成",
             "type": "bool",
             "default": true,
-            "hint": "允许模型生成 .pptx 演示文稿（结构化幻灯片与简易 PPT 导出）。"
+            "hint": "允许生成 .pptx 演示文稿（结构化幻灯片与简易 PPT 导出）。"
           }
         }
       },
@@ -771,13 +681,7 @@
             "description": "导出时附带首页预览图",
             "type": "bool",
             "default": true,
-            "hint": "PDF 转换功能默认开启（需 LibreOffice / pdf2docx / pdfplumber）。此项控制发送 Office/PDF 时是否附带首页预览图（需 PyMuPDF）。"
-          },
-          "preview_dpi": {
-            "description": "预览图分辨率（DPI）",
-            "type": "int",
-            "default": 150,
-            "hint": "预览图清晰度，越高越清晰但体积越大，推荐 100～200。"
+            "hint": "PDF 转换功能默认开启（需 LibreOffice / pdf2docx / pdfplumber）。此项控制导出 PDF 时是否附带首页预览图（需 PyMuPDF）。"
           }
         }
       }

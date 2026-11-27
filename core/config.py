@@ -454,33 +454,15 @@ class FileSettings:
     """文件处理通用设置（对应配置界面「文件处理」顶层项）。"""
 
     enable: bool = True
-    auto_block_execution_tools: bool = True
     max_file_size_mb: int = 20
-    auto_delete_files: bool = True
-    allow_external_input_files: bool = False
-    message_buffer_seconds: float = 4.0
-    image_llm_delay_seconds: float = 3.0
-    upload_session_ttl_seconds: int = 600
-    recent_text_ttl_seconds: int = 20
-    debug_error_hook_target_session: str = ""
+    collection_timeout_seconds: int = 120
 
     @classmethod
     def load(cls, raw: dict) -> "FileSettings":
         return cls(
             enable=_bool(raw.get("enable"), True),
-            auto_block_execution_tools=_bool(raw.get("auto_block_execution_tools"), True),
             max_file_size_mb=_int(raw.get("max_file_size_mb"), 20, 1, 1_000_000),
-            auto_delete_files=_bool(raw.get("auto_delete_files"), True),
-            allow_external_input_files=_bool(raw.get("allow_external_input_files"), False),
-            message_buffer_seconds=_num(raw.get("message_buffer_seconds"), 4.0, 0.0, 60.0),
-            image_llm_delay_seconds=_num(raw.get("image_llm_delay_seconds"), 3.0, 0.0, 60.0),
-            upload_session_ttl_seconds=_int(raw.get("upload_session_ttl_seconds"), 600, 60, 86400),
-            recent_text_ttl_seconds=_int(raw.get("recent_text_ttl_seconds"), 20, 5, 600),
-            debug_error_hook_target_session=(
-                _str(raw.get("debug_error_hook_target_session"), "")
-                if raw.get("debug_error_hook_target_session")
-                else ""
-            ),
+            collection_timeout_seconds=_int(raw.get("collection_timeout_seconds"), 120, 15, 1800),
         )
 
 
@@ -490,24 +472,14 @@ class FileWordSettings:
 
     enable: bool = True
     enable_docx_image_review: bool = True
-    max_inline_docx_image_mb: int = 2
-    max_inline_docx_image_count: int = 3
     default_font_name: str = ""
-    default_heading_font_name: str = ""
-    default_table_font_name: str = ""
-    default_code_font_name: str = ""
 
     @classmethod
     def load(cls, raw: dict) -> "FileWordSettings":
         return cls(
             enable=_bool(raw.get("enable"), True),
             enable_docx_image_review=_bool(raw.get("enable_docx_image_review"), True),
-            max_inline_docx_image_mb=_int(raw.get("max_inline_docx_image_mb"), 2, 1, 100),
-            max_inline_docx_image_count=_int(raw.get("max_inline_docx_image_count"), 3, 0, 50),
             default_font_name=_str(raw.get("default_font_name"), "") if raw.get("default_font_name") else "",
-            default_heading_font_name=_str(raw.get("default_heading_font_name"), "") if raw.get("default_heading_font_name") else "",
-            default_table_font_name=_str(raw.get("default_table_font_name"), "") if raw.get("default_table_font_name") else "",
-            default_code_font_name=_str(raw.get("default_code_font_name"), "") if raw.get("default_code_font_name") else "",
         )
 
 
@@ -517,18 +489,12 @@ class FileExcelSettings:
 
     enable: bool = True
     allow_local_excel_script: bool = False
-    max_excel_preview_rows: int = 2000
-    max_excel_preview_chars: int = 200000
-    max_excel_preview_sheets: int = 0
 
     @classmethod
     def load(cls, raw: dict) -> "FileExcelSettings":
         return cls(
             enable=_bool(raw.get("enable"), True),
             allow_local_excel_script=_bool(raw.get("allow_local_excel_script"), False),
-            max_excel_preview_rows=_int(raw.get("max_excel_preview_rows"), 2000, 0, 1_000_000),
-            max_excel_preview_chars=_int(raw.get("max_excel_preview_chars"), 200000, 0, 10_000_000),
-            max_excel_preview_sheets=_int(raw.get("max_excel_preview_sheets"), 0, 0, 1000),
         )
 
 
@@ -550,13 +516,11 @@ class FilePdfSettings:
     """文件处理 - PDF 子分组（PDF 转换默认常开，不单独设置开关）。"""
 
     enable_preview: bool = True
-    preview_dpi: int = 150
 
     @classmethod
     def load(cls, raw: dict) -> "FilePdfSettings":
         return cls(
             enable_preview=_bool(raw.get("enable_preview"), True),
-            preview_dpi=_int(raw.get("preview_dpi"), 150, 50, 600),
         )
 
 

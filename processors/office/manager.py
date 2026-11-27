@@ -1,39 +1,19 @@
 """Office / PDF 文件处理运行时桥接层。
 
-将 astrbot_plugin_office_assistant 的运行时生命周期、消息缓冲、LLM 工具、
-上传会话（/doc）与图片资源池（/img）接入多模态处理器。
+采用 AIGen 风格的交互式材料收集流程（/文件处理、/Word、/Excel、/PPT、/PDF → /设置 → /生成），
+同时保留全部必要的 LLM 工具供主对话模型处理文档。无持久化工作区，临时文件用完即清。
 """
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import AsyncGenerator
 import json
 from pathlib import Path
 from typing import Any
 
-from ...core.commands import parse_command
 from ...core.log import log
+from .collector import FileCollector
 from .constants import EXCEL_SUFFIXES
-
-DOC_HELP_TEXT = (
-    "/doc 命令 - 管理上传文件\n"
-    "  /doc list — 查看当前会话可用的上传文件\n"
-    "  /doc use <文件名或序号> <指令> — 使用指定文件处理请求\n"
-    "  /doc clear [序号] — 清理上传文件（不指定则清理全部）\n"
-    "  /doc help — 显示此帮助"
-)
-
-IMG_HELP_TEXT = (
-    "/img 命令 - 管理图片资源池\n"
-    "  /img add [备注] — 注册图片到资源池（先发图片再执行，或附带图片发送）\n"
-    "  /img list — 查看当前会话已注册的图片\n"
-    "  /img active — 查看本轮文档/PPT 可直接使用的活动图片\n"
-    "  /img use <序号|引用|all> — 选择本轮文档/PPT 可直接使用的图片\n"
-    "  /img note <序号> <备注> — 修改图片备注\n"
-    "  /img clear [序号] — 清理指定图片（不指定则清理全部）\n"
-    "  /img help — 显示此帮助"
-)
 
 
 def _is_retry_exhausted_excel_result(payload: object) -> bool:
@@ -84,7 +64,7 @@ def _extract_single_uploaded_excel_name(upload_infos: list[dict]) -> str:
 
 
 class OfficeManager:
-    """管理文件处理子系统（Word / Excel / PPT / PDF）的运行时与接口。"""
+    """管理文件处理子系统（Word / Excel / PPT / PDF）的收集会话、运行时与 LLM 工具。"""
 
     def __init__(
         self,
@@ -98,6 +78,7 @@ class OfficeManager:
         self._plugin_name = plugin_name
         self._runtime: Any = None
         self._post_export_hook_service: Any = None
+        self.collector = FileCollector(self)
 
         if context is not None:
             self._init_runtime()
@@ -112,15 +93,12 @@ class OfficeManager:
             handle_exported_document_tool=self._handle_exported_document_tool,
             extract_upload_source=self._extract_upload_source,
             store_uploaded_file=self._store_uploaded_file,
-            should_ignore_command=self._should_ignore_command,
         )
         self._runtime = runtime
         self._post_export_hook_service = runtime.post_export_hook_service
-        runtime.message_buffer.set_complete_callback(self._on_buffer_complete)
-        mode = "临时目录(自动删除)" if runtime.settings.auto_delete else "持久化存储"
         log.info(
             f"[多模态处理器][文件处理] 已初始化（总开关: {'开' if runtime.settings.enable_file else '关'}，"
-            f"模式: {mode}，工作目录: {runtime.plugin_data_path}）"
+            f"收集超时: {self._app.settings.file.collection_timeout_seconds}秒）"
         )
 
     @property
@@ -131,45 +109,37 @@ class OfficeManager:
     def enabled(self) -> bool:
         return bool(self._app.settings.file.enable)
 
-    def _should_ignore_command(self, event: Any) -> bool:
-        """避免文件缓冲器拦截本插件的指令（例如附带 .txt 的 /字数统计 或 /doc、/img）。"""
-        text, prefixed = self._app.command_text(event)
-        if not prefixed:
-            return False
-        if parse_command(text) is not None:
-            return True
-        return True
-
     async def stop(self) -> None:
+        await self.collector.stop()
         rt = self._runtime
         if rt is None:
             return
-        if getattr(rt, "message_buffer", None):
-            rt.message_buffer.set_complete_callback(None)
-        if getattr(rt, "upload_session_service", None):
+        mb = getattr(rt, "message_buffer", None)
+        if mb is not None and callable(getattr(mb, "set_complete_callback", None)):
+            mb.set_complete_callback(None)
+        uss = getattr(rt, "upload_session_service", None)
+        if uss is not None and callable(getattr(uss, "cleanup", None)):
             try:
-                rt.upload_session_service.cleanup()
+                uss.cleanup()
             except OSError as exc:
-                log.warning(f"[多模态处理器][文件处理] 清理待注册图片失败: {exc}")
-        if rt.office_gen:
-            rt.office_gen.cleanup()
-        if rt.pdf_converter:
-            rt.pdf_converter.cleanup()
-        if rt.executor:
-            rt.executor.shutdown(wait=False)
-        if rt.temp_dir:
+                log.warning(f"[多模态处理器][文件处理] 清理临时图片失败: {exc}")
+        office_gen = getattr(rt, "office_gen", None)
+        if office_gen is not None and callable(getattr(office_gen, "cleanup", None)):
+            office_gen.cleanup()
+        pdf_conv = getattr(rt, "pdf_converter", None)
+        if pdf_conv is not None and callable(getattr(pdf_conv, "cleanup", None)):
+            pdf_conv.cleanup()
+        executor = getattr(rt, "executor", None)
+        if executor is not None and callable(getattr(executor, "shutdown", None)):
+            executor.shutdown(wait=False)
+        temp_dir = getattr(rt, "temp_dir", None)
+        if temp_dir is not None and callable(getattr(temp_dir, "cleanup", None)):
             try:
-                rt.temp_dir.cleanup()
+                temp_dir.cleanup()
             except Exception as exc:
                 log.warning(f"[多模态处理器][文件处理] 清理临时目录失败: {exc}")
         self._runtime = None
         self._post_export_hook_service = None
-
-    async def _on_buffer_complete(self, buf: Any) -> None:
-        rt = self._runtime
-        if rt is None:
-            return
-        await rt.upload_session_service.on_buffer_complete(buf)
 
     async def _extract_upload_source(self, component: Any) -> tuple[Path | None, str]:
         file_path = await component.get_file()
@@ -192,53 +162,35 @@ class OfficeManager:
 
     # ------------------------------------------------------------------ 钩子
     async def on_file_message(self, event: Any) -> None:
-        rt = self._runtime
-        if rt is None or not self.enabled:
+        """仅在发起者处于文件收集会话时接管消息（含 /设置、/生成、/取消、/清除失败项），其余直接放行。"""
+        if not self.enabled:
             return
-        await rt.incoming_message_service.handle_file_message(event)
+        handled = await self.collector.handle_active_event(event)
+        if handled:
+            try:
+                event.stop_event()
+            except Exception:
+                pass
 
     async def before_llm_chat(self, event: Any, req: Any) -> None:
         rt = self._runtime
         if rt is None:
             return
-        if (
-            self.enabled
-            and getattr(event, "_has_pending_images", False)
-            and not getattr(event, "_buffered", False)
-        ):
-            wait = rt.settings.image_llm_delay
-            pending_for_event = list(
-                getattr(event, "_pending_image_resources", None) or []
-            )
-            if not pending_for_event:
-                pending_for_event = rt.upload_session_service.get_pending_image_resources(
-                    event
-                )
-            if pending_for_event and wait > 0:
-                await asyncio.sleep(wait)
-                consumed = rt.upload_session_service.were_pending_image_resources_consumed(
-                    event, pending_for_event
-                )
-                if consumed:
-                    event.stop_event()
-                    return
-                setattr(event, "_has_pending_images", False)
         await rt.llm_request_policy.apply(event, req)
 
-    async def on_plugin_error(
-        self,
-        event: Any,
-        plugin_name: str,
-        handler_name: str,
-        error: Exception,
-        traceback_text: str,
-    ) -> None:
-        rt = self._runtime
-        if rt is None or not self.enabled:
-            return
-        await rt.error_hook_service.handle_plugin_error(
-            event, plugin_name, handler_name, error, traceback_text
+    # ------------------------------------------------------------------ 收集启动 & 状态查询
+    async def start_collection(
+        self, event: Any, *, initial_mode: str = "auto", initial_text: str = ""
+    ) -> str | None:
+        return await self.collector.start_session(
+            event, initial_mode=initial_mode, initial_text=initial_text
         )
+
+    def fileinfo(self, event: Any) -> str:
+        return self._runtime.command_service.fileinfo(event)
+
+    def pdf_status(self, event: Any) -> str:
+        return self._runtime.command_service.pdf_status(event)
 
     # ------------------------------------------------------------------ LLM 工具
     def _disabled_msg(self) -> str:
@@ -338,116 +290,4 @@ class OfficeManager:
             return self._disabled_msg()
         return await rt.file_tool_service.convert_from_pdf(
             event, filename=filename, target_format=target_format, file_id=file_id
-        )
-
-    # ------------------------------------------------------------------ 指令
-    def list_files(self, event: Any) -> str:
-        return self._runtime.command_service.list_files(event)
-
-    def delete_file(self, event: Any, rest: str) -> str:
-        text = f"/delete_file {rest}".strip()
-        return self._runtime.command_service.delete_file(event, text)
-
-    def fileinfo(self, event: Any) -> str:
-        return self._runtime.command_service.fileinfo(event)
-
-    def pdf_status(self, event: Any) -> str:
-        return self._runtime.command_service.pdf_status(event)
-
-    async def doc_command(self, event: Any, rest: str) -> str | None:
-        raw = rest.strip()
-        if not raw:
-            return DOC_HELP_TEXT
-        sub, _, tail = raw.partition(" ")
-        sub_low = sub.lower()
-        tail = tail.strip()
-        cs = self._runtime.command_service
-        if sub_low in {"help", "帮助"}:
-            return DOC_HELP_TEXT
-        if sub_low in {"list", "ls", "列表"}:
-            return cs.doc_list(event)
-        if sub_low in {"clear", "rm", "清理", "清除"}:
-            return cs.doc_clear(event, tail)
-        if sub_low in {"use", "使用"}:
-            if not tail:
-                return "❌ 用法: /doc use <文件名或序号> <指令>"
-            return await cs.doc_use(event, tail)
-        return f"未知的 /doc 子命令：{sub}\n\n{DOC_HELP_TEXT}"
-
-    async def img_command(self, event: Any, rest: str) -> str:
-        raw = rest.strip()
-        if not raw:
-            return IMG_HELP_TEXT
-        sub, _, tail = raw.partition(" ")
-        sub_low = sub.lower()
-        tail = tail.strip()
-        cs = self._runtime.command_service
-        if sub_low in {"help", "帮助"}:
-            return IMG_HELP_TEXT
-        if sub_low in {"list", "ls", "列表"}:
-            return cs.img_list(event)
-        if sub_low in {"active", "当前"}:
-            return cs.img_active(event)
-        if sub_low in {"use", "使用"}:
-            return cs.img_use(event, tail)
-        if sub_low in {"clear", "rm", "清理", "清除"}:
-            return cs.img_clear(event, tail)
-        if sub_low in {"note", "备注"}:
-            ref, _, note = tail.partition(" ")
-            return cs.img_note(event, ref.strip(), note.strip())
-        if sub_low in {"add", "添加"}:
-            return await self._img_add(event, tail)
-        return f"未知的 /img 子命令：{sub}\n\n{IMG_HELP_TEXT}"
-
-    async def _img_add(self, event: Any, selection: str) -> str:
-        import astrbot.api.message_components as Comp
-
-        rt = self._runtime
-        buffered_images = await rt.message_buffer.pop_images(event)
-        for image in buffered_images:
-            rt.upload_session_service.cache_pending_image_resource(event, image)
-
-        inline_images: list[Any] = []
-        msg_obj = getattr(event, "message_obj", None)
-        for component in getattr(msg_obj, "message", None) or []:
-            if isinstance(component, (Comp.Image, Comp.File)):
-                inline_images.append(component)
-
-        pending_resources = rt.upload_session_service.get_pending_image_resources(event)
-        all_resources = inline_images + pending_resources
-
-        source_items: list[tuple[Path, str, object]] = []
-        for resource in all_resources:
-            try:
-                snapshot = rt.upload_session_service.get_pending_image_snapshot(
-                    event, resource
-                )
-                if snapshot is not None:
-                    original_name = (
-                        resource.name
-                        if isinstance(resource, Path)
-                        else getattr(resource, "name", "")
-                    )
-                    source_items.append((snapshot, original_name or "", resource))
-                elif isinstance(resource, Path):
-                    source_items.append((resource, resource.name, resource))
-                elif isinstance(resource, Comp.Image):
-                    file_path = await resource.convert_to_file_path()
-                    if file_path:
-                        source_items.append((Path(file_path), "", resource))
-                elif isinstance(resource, Comp.File):
-                    file_path = await resource.get_file()
-                    if file_path:
-                        source_items.append(
-                            (Path(file_path), resource.name or "", resource)
-                        )
-            except Exception as exc:
-                log.warning(
-                    f"[多模态处理器][img] 解析图片资源失败 ({type(resource).__name__}): {exc}"
-                )
-
-        return rt.command_service.img_add(
-            event,
-            source_items=source_items,
-            selection=selection,
         )

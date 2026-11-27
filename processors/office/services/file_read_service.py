@@ -147,11 +147,18 @@ class FileReadService:
             office_type = SUFFIX_TO_OFFICE_TYPE.get(suffix)
             if office_type:
                 if office_type is OfficeType.WORD:
+                    get_extra = getattr(event, "get_extra", None)
+                    review_override = (
+                        get_extra("mmp_file_docx_image_review", None)
+                        if callable(get_extra)
+                        else None
+                    )
                     async for result in self._word_read_service.iter_word_results(
                         resolved_path,
                         target.display_name,
                         suffix,
                         target.file_size,
+                        include_images_override=review_override,
                     ):
                         yield result
                     return

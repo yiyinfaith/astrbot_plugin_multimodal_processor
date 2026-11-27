@@ -2,10 +2,11 @@
 
 ## v1.0.8
 
-- 新增「文件处理」模块（整合 `Clhikari/astrbot_plugin_office_assistant` v1.9.2 的全部文件处理与 LLM 文档能力）：
-  - 插件配置新增独立「文件处理」顶层分组框，重新整理原插件零散配置，并在其下按 **Word**、**Excel**、**PPT**、**PDF** 四个子框分类摆放；Word / Excel / PPT 各自拥有独立生成开关，PDF 不单独设开关、默认常开（随文件处理总开关生效）。
-  - 完整保留并接入 LLM 文件读取（`read_file`、`read_workbook`，含 `.docx` 嵌入图片理解）、结构化 Word / PPT 生成工具链（`create_document`、`add_blocks`、`add_slides`、`finalize_document`、`export_document`，支持 Node 渲染器）、结构化 Excel 工具链与受控脚本（`create_workbook`、`write_rows`、`export_workbook`、`execute_excel_script`）、简易 Office 生成（`create_office_file`）、Office ↔ PDF 互转（`convert_to_pdf`、`convert_from_pdf`）与首页预览图生成。
-  - 新增文件管理指令：`/list_files`（`/文件列表` `/file_ls`）、`/delete_file`（`/删除文件` `/file_rm`）、`/fileinfo`、`/pdf_status`（`/pdf状态`）、`/doc <help|list|use|clear>`、`/img <help|add|list|active|use|note|clear>`，并与本插件已有指令（如附带文本文件的 `/字数统计`）互不抢占。
+- 新增「文件处理」模块（整合 `Clhikari/astrbot_plugin_office_assistant` v1.9.2 的文档处理与 LLM 工具能力，并重构为交互式材料收集流程）：
+  - 插件配置新增独立「文件处理」顶层分组框（位于「消息处理」上方），精简配置并在其下按 **Word**、**Excel**、**PPT**、**PDF** 四个子框分类摆放；Word / Excel / PPT 各自拥有独立生成开关，PDF 不单独设开关、默认常开。
+  - 采用与 AIGen 一致的交互式文件材料收集机制：发送 `/文件处理`（或 `/Word`、`/Excel`、`/PPT`、`/PDF`，兼容大小写）启动收集，连续发文档/图片/文字，支持 `/设置`（QQ 合并转发编号菜单）、`/设置重置`、`/清除失败项`、`/取消`，最后发送 `/生成` 提交处理；非收集状态下不拦截普通消息与图片，无等待延迟，无持久化工作区概念，临时文件用完即清。
+  - 纯格式转换（Office→PDF、PDF→Word、PDF→Excel）支持本地直出，同时完整保留 `read_file`、`read_workbook`、结构化 Word/PPT/Excel 工具链、`execute_excel_script`、`convert_to_pdf`、`convert_from_pdf` 等 LLM 工具供主对话模型处理。
+  - 全部命令中文化：`/文件处理`（`/文件` `/文档处理` `/处理文件`）、`/Word`（`/生成Word` `/转Word`）、`/Excel`（`/生成Excel` `/转Excel`）、`/PPT`（`/生成PPT`）、`/PDF`（`/转PDF`）、`/文件状态`（`/文件信息`）、`/PDF状态`，移除旧英文工作区命令。
 
 ## v1.0.6
 

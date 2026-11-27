@@ -84,7 +84,7 @@ SOFTWARE.
 - 仓库：https://github.com/Clhikari/astrbot_plugin_office_assistant
 - 作者：Clhikari
 - 许可：GNU AGPL-3.0（与本插件相同）
-- 使用范围：整合其 v1.9.2 的文件读取分析、上传文件缓冲与会话管理（`/doc`）、图片资源池（`/img`）、结构化 Word / PPT 生成工具链与 Node 渲染器（`word_renderer_js`）、结构化 Excel 工作簿与受控脚本工具、Office ↔ PDF 互转与首页预览图生成（`processors/office/`、`handlers/file.py`）。改动：按本插件架构整合配置与生命周期，将原零散配置重组为「文件处理」独立模块及 Word / Excel / PPT / PDF 四个子分组（Word/Excel/PPT 独立开关，PDF 默认常开），接入本插件统一指令注册表与帮助系统，并避免文件上传缓冲器拦截本插件其他指令。
+- 使用范围：整合其 v1.9.2 的文件读取分析、图片资源池、结构化 Word / PPT 生成工具链与 Node 渲染器（`word_renderer_js`）、结构化 Excel 工作簿与受控脚本工具、Office ↔ PDF 互转与首页预览图生成（`processors/office/`、`handlers/file.py`）。改动：将原被动文件缓冲与持久化工作区替换为显式交互式材料收集会话（`/文件处理`、`/Word`、`/Excel`、`/PPT`、`/PDF` → `/设置` → `/生成`，临时文件用完即清），重组精简为「文件处理」独立模块及 Word / Excel / PPT / PDF 四个子分组（Word/Excel/PPT 独立开关，PDF 默认常开），并保留全部 LLM 工具供主对话模型调用。
 
 ## 光棱坦克原理
 

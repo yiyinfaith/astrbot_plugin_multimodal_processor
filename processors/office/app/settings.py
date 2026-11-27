@@ -148,7 +148,8 @@ def load_plugin_settings(config) -> PluginSettings:
         enable_excel = _as_bool(excel_cfg.get("enable"), True)
         enable_ppt = _as_bool(ppt_cfg.get("enable"), True)
 
-        auto_delete = _as_bool(file_root.get("auto_delete_files"), True)
+        # 无持久化工作区概念，始终使用临时目录并在处理完成后自动清理
+        auto_delete = True
         max_file_size = (
             _as_int(file_root.get("max_file_size_mb"), DEFAULT_MAX_FILE_SIZE_MB, 1)
             * 1024
@@ -157,73 +158,33 @@ def load_plugin_settings(config) -> PluginSettings:
         enable_docx_image_review = _as_bool(
             word_cfg.get("enable_docx_image_review"), True
         )
-        max_inline_docx_image_bytes = (
-            _as_int(
-                word_cfg.get("max_inline_docx_image_mb"),
-                DEFAULT_MAX_INLINE_DOCX_IMAGE_MB,
-                1,
-            )
-            * 1024
-            * 1024
-        )
-        max_inline_docx_image_count = _as_int(
-            word_cfg.get("max_inline_docx_image_count"),
-            DEFAULT_MAX_INLINE_DOCX_IMAGE_COUNT,
-            0,
-        )
-        max_excel_preview_rows = _as_int(
-            excel_cfg.get("max_excel_preview_rows"),
-            DEFAULT_MAX_EXCEL_PREVIEW_ROWS,
-            0,
-        )
-        max_excel_preview_chars = _as_int(
-            excel_cfg.get("max_excel_preview_chars"),
-            DEFAULT_MAX_EXCEL_PREVIEW_CHARS,
-            0,
-        )
-        max_excel_preview_sheets = _as_int(
-            excel_cfg.get("max_excel_preview_sheets"),
-            DEFAULT_MAX_EXCEL_PREVIEW_SHEETS,
-            0,
-        )
-        buffer_wait = _as_float(file_root.get("message_buffer_seconds"), 4.0, 0.0)
-        image_llm_delay = _as_float(file_root.get("image_llm_delay_seconds"), 3.0, 0.0)
+        max_inline_docx_image_bytes = DEFAULT_MAX_INLINE_DOCX_IMAGE_MB * 1024 * 1024
+        max_inline_docx_image_count = DEFAULT_MAX_INLINE_DOCX_IMAGE_COUNT
+        max_excel_preview_rows = DEFAULT_MAX_EXCEL_PREVIEW_ROWS
+        max_excel_preview_chars = DEFAULT_MAX_EXCEL_PREVIEW_CHARS
+        max_excel_preview_sheets = DEFAULT_MAX_EXCEL_PREVIEW_SHEETS
+        buffer_wait = 0.0
+        image_llm_delay = 0.0
         # 一律允许所有人和群、模型始终获得文件操作工具、发送文件时不 @ 用户
         reply_to_user = False
         require_at_in_group = False
         enable_features_in_group = True
         allow_all_users = True
         whitelist_users = []
-        auto_block_execution_tools = _as_bool(
-            file_root.get("auto_block_execution_tools"), True
-        )
+        auto_block_execution_tools = True
         allow_local_excel_script = _as_bool(
             excel_cfg.get("allow_local_excel_script"), False
         )
         enable_preview = _as_bool(pdf_cfg.get("enable_preview"), True)
-        preview_dpi = _as_int(pdf_cfg.get("preview_dpi"), 150, 50)
-        allow_external_input_files = _as_bool(
-            file_root.get("allow_external_input_files"), False
-        )
-        recent_text_ttl_seconds = max(
-            20, _as_int(file_root.get("recent_text_ttl_seconds"), 20, 1)
-        )
-        upload_session_ttl_seconds = max(
-            60, _as_int(file_root.get("upload_session_ttl_seconds"), 600, 1)
-        )
+        preview_dpi = 150
+        allow_external_input_files = False
+        recent_text_ttl_seconds = 20
+        upload_session_ttl_seconds = 600
         default_word_font_name = str(word_cfg.get("default_font_name") or "").strip()
-        default_word_heading_font_name = str(
-            word_cfg.get("default_heading_font_name") or ""
-        ).strip()
-        default_word_table_font_name = str(
-            word_cfg.get("default_table_font_name") or ""
-        ).strip()
-        default_word_code_font_name = str(
-            word_cfg.get("default_code_font_name") or ""
-        ).strip()
-        debug_error_hook_target_session = str(
-            file_root.get("debug_error_hook_target_session") or ""
-        ).strip()
+        default_word_heading_font_name = default_word_font_name
+        default_word_table_font_name = default_word_font_name
+        default_word_code_font_name = ""
+        debug_error_hook_target_session = ""
         # PDF 不单独设置开关，默认随文件处理总开关常开
         feature_settings = {
             "enable_file": enable_file,
