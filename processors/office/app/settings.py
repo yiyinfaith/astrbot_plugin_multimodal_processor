@@ -108,9 +108,8 @@ def _as_str_list(value) -> list[str]:
 def load_plugin_settings(config) -> PluginSettings:
     config = config or {}
     # 优先读取多模态处理器统一 schema（file / file.word / file.excel / file.ppt / file.pdf），
-    # 同时兼容原 astrbot_plugin_office_assistant 的顶层分组结构。
+    # 仅在显式存在旧版 astrbot_plugin_office_assistant 顶层分组时走兼容路径。
     file_root = _dict(config, "file")
-    use_unified = bool(file_root)
 
     word_cfg = _dict(file_root, "word")
     excel_cfg = _dict(file_root, "excel")
@@ -128,6 +127,20 @@ def load_plugin_settings(config) -> PluginSettings:
     permission_settings = _dict(config, "permission_settings")
     legacy_feature_settings = _dict(config, "feature_settings")
     debug_settings = _dict(config, "debug_settings")
+
+    has_legacy = any(
+        (
+            file_settings,
+            upload_session_settings,
+            read_settings,
+            trigger_settings,
+            preview_settings,
+            word_style_settings,
+            permission_settings,
+            legacy_feature_settings,
+        )
+    )
+    use_unified = bool(file_root) or not has_legacy
 
     if use_unified:
         enable_file = _as_bool(file_root.get("enable"), True)
@@ -175,11 +188,12 @@ def load_plugin_settings(config) -> PluginSettings:
         )
         buffer_wait = _as_float(file_root.get("message_buffer_seconds"), 4.0, 0.0)
         image_llm_delay = _as_float(file_root.get("image_llm_delay_seconds"), 3.0, 0.0)
-        reply_to_user = _as_bool(file_root.get("reply_to_user"), True)
-        require_at_in_group = _as_bool(file_root.get("require_at_in_group"), True)
-        enable_features_in_group = _as_bool(file_root.get("enable_in_group"), False)
-        allow_all_users = _as_bool(file_root.get("allow_all_users"), False)
-        whitelist_users = _as_str_list(file_root.get("whitelist_users"))
+        # 一律允许所有人和群、模型始终获得文件操作工具、发送文件时不 @ 用户
+        reply_to_user = False
+        require_at_in_group = False
+        enable_features_in_group = True
+        allow_all_users = True
+        whitelist_users = []
         auto_block_execution_tools = _as_bool(
             file_root.get("auto_block_execution_tools"), True
         )

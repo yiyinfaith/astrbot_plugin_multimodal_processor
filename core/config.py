@@ -454,11 +454,6 @@ class FileSettings:
     """文件处理通用设置（对应配置界面「文件处理」顶层项）。"""
 
     enable: bool = True
-    enable_in_group: bool = False
-    require_at_in_group: bool = True
-    allow_all_users: bool = False
-    whitelist_users: list[str] = field(default_factory=list)
-    reply_to_user: bool = True
     auto_block_execution_tools: bool = True
     max_file_size_mb: int = 20
     auto_delete_files: bool = True
@@ -473,11 +468,6 @@ class FileSettings:
     def load(cls, raw: dict) -> "FileSettings":
         return cls(
             enable=_bool(raw.get("enable"), True),
-            enable_in_group=_bool(raw.get("enable_in_group"), False),
-            require_at_in_group=_bool(raw.get("require_at_in_group"), True),
-            allow_all_users=_bool(raw.get("allow_all_users"), False),
-            whitelist_users=_str_list(raw.get("whitelist_users")),
-            reply_to_user=_bool(raw.get("reply_to_user"), True),
             auto_block_execution_tools=_bool(raw.get("auto_block_execution_tools"), True),
             max_file_size_mb=_int(raw.get("max_file_size_mb"), 20, 1, 1_000_000),
             auto_delete_files=_bool(raw.get("auto_delete_files"), True),

@@ -14,20 +14,19 @@ from mmp.processors.office.app.settings import load_plugin_settings
 def test_file_settings_defaults_and_clamping():
     s = Settings.load(None)
     assert s.file.enable is True
-    assert s.file.enable_in_group is False
-    assert s.file.require_at_in_group is True
     assert s.file.max_file_size_mb == 20
     assert s.file_word.enable is True
     assert s.file_excel.enable is True
     assert s.file_ppt.enable is True
     assert s.file_pdf.enable_preview is True
     assert s.file_pdf.preview_dpi == 150
+    for removed in ("enable_in_group", "require_at_in_group", "allow_all_users", "whitelist_users", "reply_to_user"):
+        assert not hasattr(s.file, removed)
 
     s2 = Settings.load({
         "file": {
             "enable": True,
             "max_file_size_mb": 999999,
-            "whitelist_users": "12345, 67890，12345",
             "message_buffer_seconds": 100,
             "word": {"enable": False, "default_font_name": "Microsoft YaHei", "max_inline_docx_image_count": 999},
             "excel": {"enable": True, "allow_local_excel_script": True, "max_excel_preview_rows": -5},
@@ -36,7 +35,6 @@ def test_file_settings_defaults_and_clamping():
         }
     })
     assert s2.file.max_file_size_mb == 999999
-    assert s2.file.whitelist_users == ["12345", "67890"]
     assert s2.file.message_buffer_seconds == 60.0
     assert s2.file_word.enable is False
     assert s2.file_word.default_font_name == "Microsoft YaHei"
@@ -49,13 +47,18 @@ def test_file_settings_defaults_and_clamping():
 
 
 def test_office_plugin_settings_unified_and_legacy_mapping():
+    # 空配置默认走统一策略：一律允许所有人和群、无需 @、发送不 @ 用户
+    empty = load_plugin_settings({})
+    assert empty.enable_file is True
+    assert empty.enable_features_in_group is True
+    assert empty.require_at_in_group is False
+    assert empty.allow_all_users is True
+    assert empty.whitelist_users == []
+    assert empty.reply_to_user is False
+
     unified = load_plugin_settings({
         "file": {
             "enable": True,
-            "enable_in_group": True,
-            "require_at_in_group": False,
-            "allow_all_users": True,
-            "whitelist_users": ["10001"],
             "max_file_size_mb": 999999,
             "auto_delete_files": False,
             "word": {
@@ -80,7 +83,8 @@ def test_office_plugin_settings_unified_and_legacy_mapping():
     assert unified.enable_features_in_group is True
     assert unified.require_at_in_group is False
     assert unified.allow_all_users is True
-    assert unified.whitelist_users == ["10001"]
+    assert unified.whitelist_users == []
+    assert unified.reply_to_user is False
     assert unified.max_file_size == 999999 * 1024 * 1024
     assert unified.auto_delete is False
     assert unified.enable_word is True

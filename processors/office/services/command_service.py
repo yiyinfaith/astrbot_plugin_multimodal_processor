@@ -121,11 +121,8 @@ class CommandService:
             f"存储模式: {storage_mode}\n"
             f"工作目录: {self._plugin_data_path}\n"
             f"外部路径读取: {'开启' if self._allow_external_input_files else '关闭'}\n"
-            f"群聊启用文件处理: {'开启' if self._enable_features_in_group else '关闭'}\n"
-            f"允许所有用户使用: {'开启' if self._is_all_users_allowed() else '关闭'}\n"
             f"自动屏蔽 shell/python 工具: {'开启' if self._auto_block_execution_tools else '关闭'}\n"
             f"允许本地 Excel 脚本工具: {'开启' if self._allow_local_excel_script else '关闭'}\n"
-            f"发送文件时 @ 用户: {'开启' if self._reply_to_user else '关闭'}\n"
             f"Word/PPT 渲染器: {word_toolchain_status}\n"
             f"PDF 转换: {', '.join(pdf_status)}"
         )

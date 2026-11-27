@@ -607,36 +607,6 @@
         "default": true,
         "hint": "总开关。开启后允许 LLM 读取文本/代码/Office/PDF 文件、管理上传文件（/doc）与图片资源池（/img），并启用下方各格式能力。"
       },
-      "enable_in_group": {
-        "description": "群聊启用文件处理",
-        "type": "bool",
-        "default": false,
-        "hint": "关闭后，文件拦截、文件类 LLM 工具与文件指令仅在私聊生效。"
-      },
-      "require_at_in_group": {
-        "description": "群聊需要 @ 或引用机器人",
-        "type": "bool",
-        "default": true,
-        "hint": "开启后，群聊中仅在 @ 或引用机器人时模型才会获得文件操作工具。"
-      },
-      "allow_all_users": {
-        "description": "允许所有用户使用",
-        "type": "bool",
-        "default": false,
-        "hint": "开启后所有用户均可通过权限检查（群聊开关与 @ 限制仍生效）；请仅在可信环境开启。"
-      },
-      "whitelist_users": {
-        "description": "用户白名单",
-        "type": "list",
-        "default": [],
-        "hint": "允许使用文件处理的用户 ID，每项一个；留空则仅 Bot 管理员可用。"
-      },
-      "reply_to_user": {
-        "description": "发送文件时 @ 用户",
-        "type": "bool",
-        "default": true,
-        "hint": "发送生成的 Office/PDF 文件时是否 @ 发起人。"
-      },
       "auto_block_execution_tools": {
         "description": "自动屏蔽系统 shell/python 工具",
         "type": "bool",
