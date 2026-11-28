@@ -254,10 +254,9 @@ async def multi_to_gif(inv: Invocation) -> bool:
     if len(inv.args) > 1:
         raise UsageError(f"无法识别的参数：{' '.join(inv.args[1:])}")
     s = inv.settings.image
-    g = inv.settings.general
     onebot = qq.is_onebot(inv.event)
     refs = inv.refs(REF_IMAGE)
-    if g.enable_at_avatar and onebot:
+    if onebot:
         refs += [MediaRef(None, "avatar", "avatar", name=f"avatar_{uid}", url=qq_avatar_url(uid)) for uid in at_targets(inv.event)]
     forward = await qq.forward_images(inv.event, s.multi_max_images) if onebot else []
     if not refs and not forward:

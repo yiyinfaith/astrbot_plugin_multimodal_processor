@@ -3,12 +3,6 @@
     "description": "通用设置",
     "type": "object",
     "items": {
-      "enable_at_avatar": {
-        "description": "允许 @用户 取 QQ 头像作为图片",
-        "type": "bool",
-        "default": true,
-        "hint": "例如「/反色 @某人」处理对方头像。仅 QQ（aiocqhttp）平台有效。"
-      },
       "task_timeout": {
         "description": "单个任务处理超时（秒）",
         "type": "int",

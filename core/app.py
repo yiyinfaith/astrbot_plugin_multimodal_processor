@@ -70,8 +70,7 @@ class Invocation:
         refs = self.refs(IMAGE)
         if refs or not allow_avatar:
             return refs
-        general = self.settings.general
-        if general.enable_at_avatar and qq.is_onebot(self.event):
+        if qq.is_onebot(self.event):
             return [MediaRef(None, "avatar", "avatar", name=f"avatar_{uid}", url=qq_avatar_url(uid)) for uid in at_targets(self.event)]
         return []
 
