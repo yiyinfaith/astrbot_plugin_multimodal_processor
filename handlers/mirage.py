@@ -24,8 +24,8 @@ from ..processors.gif import frames as fr
 from .image import limits_of, run_image_job
 
 try:
-    from astrbot.core.utils.session_waiter import SessionController, SessionFilter, session_waiter
-except ImportError:  # pragma: no cover - 测试环境
+    from astrbot.api.util import SessionController, SessionFilter, session_waiter
+except (ImportError, ModuleNotFoundError):  # pragma: no cover - 测试环境
     SessionController = SessionFilter = session_waiter = None
 
 CANCEL_WORDS = {"取消", "退出", "cancel"}

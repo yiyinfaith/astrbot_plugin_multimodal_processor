@@ -1,5 +1,11 @@
 # 更新日志
 
+## v1.0.9
+
+- 适配 AstrBot v4.30.0：
+  - 将 `get_astrbot_data_path`、`SessionController`、`SessionFilter`、`session_waiter` 迁移至 `astrbot.api.util` 公共 API。
+  - 更新 `metadata.yaml`（`astrbot_version: ">=4.30.0,<5"`、`category: media`）。
+
 ## v1.0.6
 
 - 新增「语音互转与 AI 声聊」（整合 `astrbot_plugin_record_converter` 的功能，配置位于「音频处理 → 语音互转与 AI 声聊」独立分组框内）：
